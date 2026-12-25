@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
+import MermaidDiagram from './MermaidDiagram.vue'
 
 defineOptions({ inheritAttrs: false })
 const props = defineProps<{ code?: string, language?: string, filename?: string, highlights?: number[], meta?: string }>()
@@ -23,7 +24,8 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <div class="code">
+  <MermaidDiagram v-if="language === 'mermaid'" :code="code ?? ''" />
+  <div v-else class="code">
     <pre v-bind="$attrs" tabindex="0"><slot /></pre>
     <button type="button" aria-live="polite" @click="copy">{{ words[state] }}</button>
   </div>

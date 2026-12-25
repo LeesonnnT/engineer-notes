@@ -5,7 +5,7 @@ import { demos } from '~/features/demos'
 import NoteArticle from '~/features/reader/NoteArticle.vue'
 import { useServices } from '~/services'
 
-const { catalog, content, NoteBody, mediaUrl } = useServices()
+const { catalog, content, diagrams, NoteBody, mediaUrl } = useServices()
 const route = useRoute()
 const slug = String(route.params.slug)
 
@@ -33,6 +33,6 @@ useHead({
 
 <template>
   <div class="px-[clamp(1.25rem,4vw,3.5rem)] pt-11 pb-16 max-wide:pt-7 wide:thin-scroll wide:h-full">
-    <NoteArticle :index="page.index" :note="page.note" :content="page.content" :renderer="NoteBody" :demos="demos" :media-url="mediaUrl" />
+    <NoteArticle :index="page.index" :note="page.note" :content="page.content" :renderer="NoteBody" :demos="demos" :media-url="mediaUrl" :diagrams="diagrams" />
   </div>
 </template>

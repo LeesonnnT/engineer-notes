@@ -5,16 +5,18 @@ import { domains } from '../../knowledge.config.ts'
 import { buildIndex } from '../../app/core/build-index.ts'
 import { checkFrontmatter } from '../../app/core/note-schema.ts'
 import type { Issue, KnowledgeIndex, RawNote } from '../../app/core/types.ts'
+import type { NoteSource } from './leaks.ts'
 import { ROOT, contentRoots } from './scope.ts'
 import type { Scope } from './scope.ts'
 
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/
-const CODE = /```[\s\S]*?```|`[^`\n]*`/g
-const LINK = /!?\[[^\]]*\]\(\s*<?([^)\s>]+)>?[^)]*\)/g
+const CODE = /^[ \t>]*(`{3,})[^`\n]*\n[\s\S]*?^[ \t>]*\1`*[ \t]*$|`[^`\n]*`/gm
+const LINK = /!?\[[^\]]*(?<!\\)\]\(\s*<?([^)\s>]+)>?[^)]*\)/g
 
 /** 直接读 Markdown 文件，不经过 Nuxt。检查脚本和预渲染清单都用它。 */
-export function readNotes(scope: Scope): { index: KnowledgeIndex, issues: Issue[] } {
+export function readNotes(scope: Scope): { index: KnowledgeIndex, issues: Issue[], sources: NoteSource[] } {
   const raw: RawNote[] = []
+  const sources: NoteSource[] = []
   const issues: Issue[] = []
 
   for (const root of contentRoots(scope)) {
@@ -28,15 +30,17 @@ export function readNotes(scope: Scope): { index: KnowledgeIndex, issues: Issue[
       if (!data) continue
       const problems = checkFrontmatter(data)
       problems.forEach(report)
-      checkLinks(text.replace(FRONTMATTER, ''), full, report)
+      const body = text.replace(FRONTMATTER, '')
+      checkLinks(body, full, report)
       if (!problems.length) {
+        sources.push({ path: relative(ROOT, full).replaceAll('\\', '/'), title: String(data.title), isPrivate: root.isPrivate, text: body })
         raw.push({ ...(data as unknown as RawNote), path: path.replace(/\.md$/, ''), isPrivate: root.isPrivate })
       }
     }
   }
 
   const built = buildIndex(domains, raw)
-  return { index: built.index, issues: [...issues, ...built.issues] }
+  return { index: built.index, issues: [...issues, ...built.issues], sources }
 }
 
 function readFrontmatter(text: string, report: (m: string) => void): Record<string, unknown> | null {
@@ -56,7 +60,7 @@ function readFrontmatter(text: string, report: (m: string) => void): Record<stri
 
 function checkLinks(body: string, file: string, report: (m: string) => void) {
   for (const [, href] of body.replace(CODE, '').matchAll(LINK)) {
-    if (/^https?:\/\/[^/]*(feishu|larksuite)/i.test(href!)) report(`不要引用飞书地址，会过期：${href}`)
+    if (/^https?:\/\/[^/]*(feishu|larksuite)[^/]*\/\w/i.test(href!)) report(`不要引用飞书地址，会过期：${href}`)
     if (/^([a-z]+:|#|\/)/i.test(href!)) continue
     const target = decodeURI(href!.split(/[?#]/)[0]!)
     if (!existsSync(join(dirname(file), target))) report(`链接或图片找不到：${href}`)

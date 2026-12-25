@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Component } from 'vue'
-import type { NoteContent } from '../../core/ports.ts'
+import type { DiagramPort, NoteContent } from '../../core/ports.ts'
 import { relatedNotes, resolveNoteLink, resolvePath, seriesNotes, topicNames } from '../../core/queries.ts'
 import type { KnowledgeIndex, NoteCard } from '../../core/types.ts'
 import AppLink from '../../ui/AppLink.vue'
@@ -20,11 +20,13 @@ const props = defineProps<{
   /** 文章里能用的互动演示，键是 Markdown 里写的名字。 */
   demos: Record<string, Component>
   mediaUrl: (path: string, isPrivate: boolean) => string
+  diagrams: DiagramPort
 }>()
 
 provideNoteContext({
   linkTo: href => resolveNoteLink(props.index, props.note, href),
   imageUrl: src => /^([a-z]+:|\/)/i.test(src) ? src : props.mediaUrl(resolvePath(props.note.path, src), props.note.isPrivate),
+  drawDiagram: (source, look) => props.diagrams.draw(source, look),
 })
 
 const place = computed(() => topicNames(props.index, props.note.home).join(' / '))

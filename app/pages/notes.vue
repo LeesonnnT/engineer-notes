@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { NuxtPage } from '#components'
 import { navigateTo, useAsyncData, useRoute } from '#imports'
+import { groupsAround, topicOutline } from '~/core/queries'
 import DomainRail from '~/features/reader/DomainRail.vue'
 import ReaderShell from '~/features/reader/ReaderShell.vue'
 import NoteList from '~/features/reader/NoteList.vue'
@@ -33,15 +34,25 @@ watch(note, (next) => {
 const accent = computed(() => domainOf(note.value?.home.domain ?? shown.value)?.color ?? 'var(--mute)')
 
 const groups = computed<NoteGroup[]>(() => {
-  const { domains, notes } = index.value
   if (searching.value) {
-    return domains
-      .map(d => ({ id: d.id, name: d.name, notes: results.value.filter(n => n.home.domain === d.id) }))
-      .filter(g => g.notes.length)
-      .sort((a, b) => results.value.indexOf(a.notes[0]!) - results.value.indexOf(b.notes[0]!))
+    const rank = (g: NoteGroup) => results.value.indexOf(g.items[0]!.note!)
+    return index.value.domains
+      .map(d => ({ id: d.id, name: d.name, items: results.value.filter(n => n.home.domain === d.id).map(note => ({ key: note.slug, name: note.title, depth: 0, note, count: 0 })) }))
+      .filter(g => g.items.length)
+      .sort((a, b) => rank(a) - rank(b))
   }
-  return (domainOf(shown.value)?.topics ?? []).map(t => ({ ...t, notes: t.notes.map(s => notes[s]!) }))
+  const domain = domainOf(shown.value)
+  return (domain?.topics ?? []).map(t => ({ id: t.id, name: t.name, items: topicOutline(index.value, { domain: domain!.id, topic: t.id }) }))
 })
+
+// 分组默认收起，打开一篇笔记时展开它所在的分组。换领域再回来，展开过的还在。
+const opened = ref(new Set<string>())
+watch(note, (next) => {
+  if (next) groupsAround(topicOutline(index.value, next.home), next.slug).forEach(key => opened.value.add(key))
+}, { immediate: true })
+function toggle(key: string) {
+  if (!opened.value.delete(key)) opened.value.add(key)
+}
 
 const shell = ref<InstanceType<typeof ReaderShell>>()
 
@@ -50,7 +61,7 @@ function select(id: string) {
   query.value = ''
 }
 function openFirst() {
-  const first = groups.value[0]?.notes[0]
+  const first = groups.value[0]?.items[0]?.note
   if (!searching.value || !first) return
   navigateTo(`/notes/${first.slug}`)
   shell.value?.hide()
@@ -74,7 +85,7 @@ function openFirst() {
     <template #list>
       <SearchField v-model="query" placeholder="搜索全部笔记" class="mx-3 mt-4 shrink-0 rounded-xl bg-well" @submit="openFirst" />
       <div :key="searching ? 'search' : shown" class="thin-scroll min-h-0 flex-1 px-3 pb-6">
-        <NoteList :title="searching ? '搜索结果' : domainOf(shown)?.name ?? ''" :groups="groups" :current="slug" :empty="message" />
+        <NoteList :title="searching ? '搜索结果' : domainOf(shown)?.name ?? ''" :groups="groups" :current="slug" :opened="opened" :empty="message" @toggle="toggle" />
       </div>
     </template>
 

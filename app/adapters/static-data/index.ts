@@ -29,7 +29,8 @@ export function createSearch(fetchJson: FetchJson): SearchPort {
   async function open() {
     const documents = await fetchJson<SearchDocument[]>('/data/search.json')
     const engine = new MiniSearch<SearchDocument>({ idField: 'slug', fields: ['title', 'text'], tokenize })
-    engine.addAll(documents)
+    // 分批建索引，笔记多了也不会卡住打字。
+    await engine.addAllAsync(documents, { chunkSize: 5 })
     return engine
   }
 

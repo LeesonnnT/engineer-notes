@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, globSync, lstatSync, readFileSync, renameSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import type { NoteCard } from '../app/core/types.ts'
+import { copiedLines, leakedNotes, publicNames } from './lib/leaks.ts'
 import { readNotes } from './lib/read-notes.ts'
 import { ROOT, outputDir } from './lib/scope.ts'
 import type { Scope } from './lib/scope.ts'
@@ -43,15 +44,17 @@ function checkOutput(notes: NoteCard[]): string[] {
   return scope === 'public' ? [...missing, ...findLeaks()] : missing
 }
 
-/** 公开版最后一道检查：结果里不能出现任何私密笔记的标题、网址名或图片。 */
+/** 公开版最后一道检查：不能出现私密笔记的标题、网址、图片，或从里面复制来的段落。 */
 function findLeaks(): string[] {
-  const secrets = Object.values(readNotes('local').index.notes).filter(n => n.isPrivate)
-  const leaks = existsSync(join(built, 'media/private')) ? ['公开版里出现了私密图片'] : []
+  const all = readNotes('local')
+  const notes = Object.values(all.index.notes)
+  const secrets = notes.filter(n => n.isPrivate)
+  const publicTitles = publicNames(notes)
+  const leaks = copiedLines(all.sources).map(i => `${i.path}：${i.message}`)
+  if (existsSync(join(built, 'media/private'))) leaks.push('公开版里出现了私密图片')
   for (const file of globSync('**/*.{html,json,js,txt,xml,sql}', { cwd: built })) {
     const text = readFileSync(join(built, file), 'utf8')
-    for (const note of secrets) {
-      if (text.includes(note.title) || text.includes(note.path)) leaks.push(`公开版的 ${file} 里出现了私密笔记「${note.title}」`)
-    }
+    for (const note of leakedNotes(text, secrets, publicTitles)) leaks.push(`公开版的 ${file} 里出现了私密笔记「${note.title}」`)
   }
   return leaks
 }

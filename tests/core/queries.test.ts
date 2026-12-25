@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { domains } from '../../knowledge.config.ts'
 import { buildIndex } from '../../app/core/build-index.ts'
-import { resolveNoteLink, seriesNotes, stackLayers, topicNames } from '../../app/core/queries.ts'
+import { groupsAround, resolveNoteLink, seriesNotes, stackLayers, topicNames, topicOutline, visibleItems } from '../../app/core/queries.ts'
 import { tokenize } from '../../app/core/tokenize.ts'
 import { checkFrontmatter } from '../../app/core/note-schema.ts'
 
@@ -20,6 +20,30 @@ describe('查询', () => {
   it('系列按顺序排', () => {
     expect(seriesNotes(index, index.notes.float!).map(n => n.slug)).toEqual(['binary', 'float'])
     expect(seriesNotes(index, index.notes.number!)).toEqual([])
+  })
+
+  it('目录按分组缩进，分组和同级笔记同名时合成一行', () => {
+    const at = (file: string, order: number, group: string[] = [], extra = {}) =>
+      ({ path: `backend/databases/${file}`, isPrivate: false, title: file, order, group, ...extra })
+    const { index: grouped, issues } = buildIndex(domains, [
+      at('basics', 1), at('lock', 2, ['MySQL', '进阶']), at('index', 3, ['MySQL', '进阶']), at('mysql', 4, [], { title: 'MySQL' }),
+      { ...at('elsewhere', 5, ['别处的分组']), path: 'frontend/javascript/elsewhere', also: ['backend/databases'] },
+    ])
+    expect(issues).toEqual([])
+    const items = topicOutline(grouped, { domain: 'backend', topic: 'databases' })
+    expect(items.map(i => [i.depth, i.name, i.note?.slug])).toEqual([
+      [0, 'basics', 'basics'], [0, 'MySQL', 'mysql'], [1, '进阶', undefined], [2, 'lock', 'lock'], [2, 'index', 'index'], [0, 'elsewhere', 'elsewhere'],
+    ])
+
+    const shown = (opened: string[]) => visibleItems(items, new Set(opened)).map(i => i.name)
+    const [mysql, advanced] = groupsAround(items, 'index').reverse()
+    expect(items.map(i => i.count)).toEqual([0, 2, 2, 0, 0, 0])
+    expect(shown([])).toEqual(['basics', 'MySQL', 'elsewhere'])
+    expect(shown([advanced!])).toEqual(['basics', 'MySQL', 'elsewhere'])
+    expect(shown([mysql!])).toEqual(['basics', 'MySQL', '进阶', 'elsewhere'])
+    expect(shown([mysql!, advanced!])).toHaveLength(6)
+    expect(groupsAround(items, 'mysql')).toEqual([mysql])
+    expect(groupsAround(items, 'basics')).toEqual([])
   })
 
   it('相对路径链接能找到目标，外部链接和页内链接不处理', () => {

@@ -72,6 +72,7 @@ function toCard(raw: RawNote, topics: Set<string>, report: (message: string) => 
     kind: raw.kind ?? 'article',
     date: raw.date ?? '',
     order: raw.order ?? null,
+    group: raw.group ?? [],
     tags: raw.tags ?? [],
     home: { domain, topic },
     also,

@@ -1,6 +1,8 @@
+import { copiedLines } from './lib/leaks.ts'
 import { readNotes } from './lib/read-notes.ts'
 
-const { index, issues } = readNotes('local')
+const { index, sources, ...read } = readNotes('local')
+const issues = [...read.issues, ...copiedLines(sources)]
 if (issues.length) {
   console.error(`发现 ${issues.length} 个问题：\n`)
   for (const { path, message } of issues) console.error(`  ${path}\n    ${message}\n`)

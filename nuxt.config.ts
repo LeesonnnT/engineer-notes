@@ -43,9 +43,16 @@ export default defineNuxtConfig({
     build: {
       markdown: {
         toc: { depth: 2 },
+        remarkPlugins: {
+          // 中文里 **加粗：**后面紧跟文字时，也能认出加粗。
+          'remark-cjk-friendly': {},
+          'remark-math': {},
+        },
+        // 公式直接输出成浏览器自带的数学格式，不用另外加载字体和样式。
+        rehypePlugins: { 'rehype-katex': { options: { output: 'mathml', strict: false } } },
         highlight: {
           theme: { default: 'github-light', dark: 'github-dark' },
-          langs: ['bash', 'css', 'html', 'java', 'js', 'json', 'jsx', 'md', 'nginx', 'python', 'sql', 'ts', 'tsx', 'vue', 'yaml'],
+          langs: ['bash', 'cpp', 'css', 'go', 'html', 'java', 'js', 'json', 'jsx', 'md', 'nginx', 'python', 'sql', 'ts', 'tsx', 'vue', 'xml', 'yaml'],
         },
       },
     },

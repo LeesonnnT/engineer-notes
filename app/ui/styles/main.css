@@ -72,6 +72,8 @@
 
 @utility thin-scroll {
   overflow-y: auto;
+  /* 里面绝对定位的元素（如读屏文字）跟着一起滚动，不会把整页撑高 */
+  position: relative;
   scrollbar-width: thin;
   scrollbar-color: var(--track) transparent;
 }

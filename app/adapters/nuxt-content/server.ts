@@ -11,7 +11,7 @@ const PRIVATE = /^\/private\//
 
 export async function readIndex(event: ContentEvent): Promise<KnowledgeIndex> {
   const rows = await queryCollection(event, 'notes')
-    .select('path', 'title', 'summary', 'kind', 'slug', 'date', 'order', 'tags', 'also', 'related', 'series')
+    .select('path', 'title', 'summary', 'kind', 'slug', 'date', 'order', 'group', 'tags', 'also', 'related', 'series')
     .all()
   const raw: RawNote[] = rows.map(row => ({
     ...row,

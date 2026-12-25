@@ -16,6 +16,22 @@ export interface NoteContentPort {
   load(note: NoteCard): Promise<NoteContent>
 }
 
+/** 画图用的颜色和字体，和网站当前的外观一致。颜色写成十六进制。 */
+export interface DiagramLook {
+  ink: string
+  mute: string
+  line: string
+  panel: string
+  well: string
+  font: string
+  dark: boolean
+}
+
+export interface DiagramPort {
+  /** 把用文字写的流程图、时序图画成 SVG。写法有错就抛出异常。 */
+  draw(source: string, look: DiagramLook): Promise<string>
+}
+
 export interface SearchDocument {
   slug: string
   title: string

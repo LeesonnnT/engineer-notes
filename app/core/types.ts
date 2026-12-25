@@ -40,6 +40,7 @@ export interface RawNote {
   slug?: string | null
   date?: string | null
   order?: number | null
+  group?: string[] | null
   tags?: string[] | null
   also?: string[] | null
   related?: string[] | null
@@ -54,6 +55,8 @@ export interface NoteCard {
   kind: string
   date: string
   order: number | null
+  /** 在目录里的分组，从外到内，如 ['MySQL', '索引']。只影响列表怎么显示，不影响网址。 */
+  group: string[]
   tags: string[]
   home: TopicRef
   also: TopicRef[]
@@ -61,6 +64,17 @@ export interface NoteCard {
   series: SeriesRef | null
   isPrivate: boolean
   path: string
+}
+
+/** 列表里的一行：有 note 是笔记，没有就只是分组名。depth 从 0 开始，表示缩进几级。 */
+export interface OutlineItem {
+  /** 在整个列表里不重复，收起和展开靠它认。 */
+  key: string
+  name: string
+  depth: number
+  note?: NoteCard
+  /** 下级一共有几篇笔记，0 表示没有下级。 */
+  count: number
 }
 
 export interface TopicNode extends Topic {
