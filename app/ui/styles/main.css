@@ -1,0 +1,77 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/geist/wght.css';
+@import '@fontsource-variable/geist-mono/wght.css';
+@import '@fontsource-variable/noto-sans-sc/wght.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --ground: #F3F4F8;
+  --panel: #FFFFFF;
+  --well: #F3F4F8;
+  --hover: #E8EBF3;
+  --line: #E4E7F0;
+  --track: #CDD3E2;
+  --ink: #0A0E1F;
+  --mute: #4C5268;
+  --on-ink: #FFFFFF;
+  --focus: #2A3CF0;
+  color-scheme: light;
+}
+
+.dark {
+  --ground: #0B0E1A;
+  --panel: #141828;
+  --well: #1C2134;
+  --hover: #232941;
+  --line: #262C44;
+  --track: #3A4262;
+  --ink: #EEF0F8;
+  --mute: #A3AAC2;
+  --on-ink: #0A0E1F;
+  --focus: #93A0FF;
+  color-scheme: dark;
+}
+
+@theme {
+  /* 窄于这个宽度就用手机布局。组件样式里的 56rem 要和这里一致。 */
+  --breakpoint-wide: 56rem;
+}
+
+@theme inline {
+  --color-ground: var(--ground);
+  --color-panel: var(--panel);
+  --color-well: var(--well);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-track: var(--track);
+  --color-ink: var(--ink);
+  --color-mute: var(--mute);
+  --color-on-ink: var(--on-ink);
+  --font-sans: 'Geist Variable', 'Noto Sans SC Variable', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-mono: 'Geist Mono Variable', 'Noto Sans SC Variable', ui-monospace, Consolas, monospace;
+  --ease-settle: cubic-bezier(.2, .9, .25, 1);
+  --ease-spring: cubic-bezier(.3, 1.25, .4, 1);
+}
+
+@layer base {
+  /* 全站用 rem，大屏只放大根字号，所有尺寸一起按比例变大。 */
+  html { font-size: 16px; }
+  @media (min-width: 1800px) { html { font-size: 19px; } }
+  @media (min-width: 2400px) { html { font-size: 25px; } }
+
+  body { background: var(--ground); color: var(--ink); font-family: var(--font-sans); line-height: 1.5; }
+  button { cursor: pointer; text-align: left; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: .375rem; }
+  ::selection { background: color-mix(in srgb, var(--focus) 28%, transparent); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { animation: none !important; transition: none !important; }
+  }
+}
+
+@utility thin-scroll {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--track) transparent;
+}

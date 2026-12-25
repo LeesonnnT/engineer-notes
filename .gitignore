@@ -1,0 +1,16 @@
+node_modules
+.nuxt
+.nuxt-local
+.output
+.data
+dist
+/site/
+/site.old/
+/site-public/
+/site-public.old/
+.env
+*.log
+.DS_Store
+
+# 私密笔记在单独的私有仓库里，绝不能进入这个公开仓库
+/content-private/

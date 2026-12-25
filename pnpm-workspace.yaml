@@ -1,0 +1,3 @@
+# 只给这个项目用的 Node 版本，pnpm 会自动下载，不影响全局。
+useNodeVersion: 24.24.0
+engineStrict: true
