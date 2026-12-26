@@ -4,8 +4,8 @@ import type { ReadingStore } from '../browser-storage/readings.ts'
 import { SyncDeniedError } from './index.ts'
 import type { RemoteReadings } from './index.ts'
 
-/** 「稍后再看」改了马上存；往下读时进度一直在变，隔一会儿存一次。 */
-const WAIT = { later: 1500, progress: 30_000 }
+/** 自己记了、划掉了什么，马上存；往下读时进度一直在变，隔一会儿存一次。 */
+const WAIT = { mark: 1500, progress: 30_000 }
 
 export interface Sync extends SyncPort {
   start(remote: RemoteReadings): void

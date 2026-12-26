@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useAsyncData, useHead } from '#imports'
 import type { Later, SyncState, Visit } from '~/core/ports'
 import { topicNames } from '~/core/queries'
+import { isFinished } from '~/core/readings'
 import { useTrail } from '~/features/reader/trail'
 import { useServices } from '~/services'
 import AppLink from '~/ui/AppLink.vue'
@@ -33,19 +34,27 @@ watch(() => mounted.value ? later.list() : [], (waiting) => {
 }, { immediate: true })
 const waiting = computed(() => listed.value.flatMap((item) => {
   const note = noteOf(item.slug)
-  return note ? [{ item, note, from: item.from && noteOf(item.from)?.title }] : []
+  return note ? [{ item, note, from: item.from && noteOf(item.from)?.title, visit: visits.value.find(v => v.visit.slug === item.slug)?.visit }] : []
 }))
 
+const visits = computed(() => (mounted.value ? readings.list() : []).flatMap((visit) => {
+  const note = noteOf(visit.slug)
+  return note ? [{ note, visit }] : []
+}))
+/** 上面列了的不再列一遍。没读完的直接看得到，其他的收起来。 */
 const groups = computed(() => {
-  const today = new Date().setHours(0, 0, 0, 0)
-  const yesterday = new Date(today).setDate(new Date(today).getDate() - 1)
-  const items = (mounted.value ? readings.list() : []).flatMap((visit) => {
-    const note = noteOf(visit.slug)
-    return note ? [{ note, visit, day: visit.at >= today ? '今天看过' : visit.at >= yesterday ? '昨天看过' : '更早看过' }] : []
-  })
-  return ['今天看过', '昨天看过', '更早看过'].map(day => ({ day, items: items.filter(i => i.day === day) })).filter(g => g.items.length)
+  const rest = visits.value.filter(({ visit }) => !listed.value.some(i => i.slug === visit.slug))
+  const isHalfway = ({ visit }: { visit: Visit }) => !!visit.place && !isFinished(visit)
+  return [
+    { name: '没读完', folded: false, items: rest.filter(isHalfway) },
+    { name: '其他看过的', folded: true, items: rest.filter(v => !isHalfway(v)) },
+  ].filter(g => g.items.length)
 })
-const progressOf = ({ place, progress }: Visit) => !place ? '' : progress >= 97 ? '读完了' : `读到 ${Math.max(1, progress)}%`
+const progressOf = (visit?: Visit) => !visit ? '' : isFinished(visit) ? '读完了' : visit.place ? `读到 ${Math.max(1, visit.progress)}%` : ''
+function dayOf({ at }: Visit): string {
+  const daysAgo = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 86_400_000)
+  return ['今天', '昨天'][daysAgo] ?? new Date(at).toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' })
+}
 </script>
 
 <template>
@@ -57,18 +66,21 @@ const progressOf = ({ place, progress }: Visit) => !place ? '' : progress >= 97 
         <section class="mt-7">
           <h2 class="text-[.8125rem] text-mute">稍后再看</h2>
           <ul v-if="waiting.length" class="mt-1 -mx-4">
-            <li v-for="{ item, note, from } in waiting" :key="note.slug" class="relative">
+            <li v-for="{ item, note, from, visit } in waiting" :key="note.slug" class="relative">
               <AppLink :to="`/notes/${note.slug}${item.hash}`" class="block rounded-xl py-3 pr-24 pl-4 transition-colors hover:bg-hover" @click.exact="item.hash || trail.resume(note.slug)">
                 <span class="flex items-center gap-2 text-[1.0625rem] font-medium" :class="{ 'text-mute line-through': item.done }">{{ note.title }}<PrivateMark v-if="note.isPrivate" /></span>
-                <span class="mt-0.5 block truncate text-[.875rem] text-mute">{{ from ? `在《${from}》里看到` : topicNames(data!, note.home).join(' / ') }}</span>
+                <span class="mt-0.5 flex gap-x-4 text-[.875rem] text-mute">
+                  <span class="min-w-0 truncate">{{ from ? `在《${from}》里看到` : topicNames(data!, note.home).join(' / ') }}</span>
+                  <span v-if="visit?.place" class="shrink-0 tabular-nums">{{ progressOf(visit) }}</span>
+                </span>
               </AppLink>
               <button type="button" class="absolute inset-y-0 right-1.5 my-auto h-9 rounded-full px-3 text-[.875rem] text-mute transition-colors hover:bg-track hover:text-ink max-wide:h-11" @click="item.done ? later.restore(note.slug) : later.finish(note.slug)">{{ item.done ? '放回去' : '看完了' }}</button>
             </li>
           </ul>
           <p v-else-if="mounted" class="mt-2">碰到一时没空看的，点文章标题下面或链接预览里的「稍后再看」，就会列在这里。</p>
         </section>
-        <section v-for="group in groups" :key="group.day" class="mt-7">
-          <h2 class="text-[.8125rem] text-mute">{{ group.day }}</h2>
+        <component :is="group.folded ? 'details' : 'section'" v-for="group in groups" :key="group.name" class="mt-7">
+          <component :is="group.folded ? 'summary' : 'h2'" class="text-mute" :class="group.folded ? '-mx-3 w-fit cursor-pointer rounded-[.5625rem] px-3 py-2 transition-colors hover:bg-hover hover:text-ink' : 'text-[.8125rem]'">{{ group.folded ? `${group.name} ${group.items.length} 篇` : group.name }}</component>
           <ul class="mt-1 -mx-4">
             <li v-for="{ note, visit } in group.items" :key="note.slug">
               <AppLink :to="`/notes/${note.slug}`" class="block rounded-xl px-4 py-3 transition-colors hover:bg-hover" @click.exact="trail.resume(note.slug)">
@@ -76,11 +88,12 @@ const progressOf = ({ place, progress }: Visit) => !place ? '' : progress >= 97 
                 <span class="mt-0.5 flex gap-x-4 text-[.875rem] text-mute">
                   <span class="min-w-0 truncate">{{ topicNames(data!, note.home).join(' / ') }}</span>
                   <span class="shrink-0 tabular-nums">{{ progressOf(visit) }}</span>
+                  <span class="ml-auto shrink-0 tabular-nums">{{ dayOf(visit) }}</span>
                 </span>
               </AppLink>
             </li>
           </ul>
-        </section>
+        </component>
       </div>
     </div>
   </div>

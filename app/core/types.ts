@@ -90,6 +90,13 @@ export interface NoteCard {
   path: string
 }
 
+/** 目录里的一层：领域、目录或分组。有同名的笔记时，note 就是那篇。没有下级的就是一篇笔记。 */
+export interface Folder {
+  name: string
+  note?: NoteCard
+  children: Folder[]
+}
+
 /** 列表里的一行：有 note 是笔记，没有就只是分组名。depth 从 0 开始，表示缩进几级。 */
 export interface OutlineItem {
   /** 在整个列表里不重复，收起和展开靠它认。 */

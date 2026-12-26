@@ -23,7 +23,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     // 服务端每次请求都会新建一份，可以放心缓存；开发时浏览器不缓存，改完笔记马上能看到。
     { cache: import.meta.server || !import.meta.dev },
   )
-  const store = createReadingStore({ visits: browserMemory('notes-read'), later: browserMemory('notes-later') })
+  const store = createReadingStore({ visits: browserMemory('notes-read'), later: browserMemory('notes-later'), wants: browserMemory('notes-wants') })
   const sync = createSync(store)
   const locked = hasLocked ? createLockedNotes(publicNotes, name => fetchBytes(url(`/locked/${name}.bin`)), browserMemory('notes-key')) : null
 
@@ -74,7 +74,7 @@ export default defineNuxtPlugin((nuxtApp) => {
   }
 
   const { catalog, content, search, images } = locked?.library ?? publicNotes
-  nuxtApp.vueApp.provide(servicesKey, { catalog, content, search, images, lock, readings: store.readings, later: store.later, sync, diagrams: mermaidDiagrams, NoteBody })
+  nuxtApp.vueApp.provide(servicesKey, { catalog, content, search, images, lock, readings: store.readings, later: store.later, wants: store.wants, sync, diagrams: mermaidDiagrams, NoteBody })
 })
 
 async function fetchBytes(url: string) {

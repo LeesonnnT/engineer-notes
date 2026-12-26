@@ -28,7 +28,7 @@ function device(hub: ReturnType<typeof github>) {
     let saved: string | null = null
     return { read: () => saved, write: (v: string) => { saved = v }, clear: () => { saved = null } }
   }
-  const store = createReadingStore({ visits: memoryOf(), later: memoryOf() })
+  const store = createReadingStore({ visits: memoryOf(), later: memoryOf(), wants: memoryOf() })
   const sync = createSync(store)
   const start = async () => {
     sync.start(createGithubReadings({ repo: 'me/reading', token: 't' }, hub.fetch as typeof fetch))
@@ -54,6 +54,16 @@ describe('在几台设备之间同步', () => {
     await vi.advanceTimersByTimeAsync(1600)
     await phone.sync.run()
     expect(phone.waiting()).toEqual([])
+  })
+
+  it('记下的待补知识也同步；以前存的文件里没有这一项，也能接着用', async () => {
+    const hub = github()
+    hub.file = { content: btoa('{"visits":[],"later":[]}'), sha: 'old' }
+    const [phone, laptop] = [device(hub), device(hub)]
+    phone.wants.add('页分裂', 'explain')
+    await phone.start()
+    await laptop.start()
+    expect(laptop.wants.list()).toMatchObject([{ name: '页分裂', from: 'explain', state: 'want' }])
   })
 
   it('没有改动就不写，往下读的进度隔半分钟才写一次', async () => {

@@ -1,18 +1,20 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { Component } from 'vue'
-import type { DiagramPort, ImagePort, LaterPort, NoteContent, NoteContentPort } from '../../core/ports.ts'
+import type { DiagramPort, ImagePort, LaterPort, NoteContent, NoteContentPort, WantPort } from '../../core/ports.ts'
 import { basisOf, mentionsOf, neighbours, relatedNotes, resolveNoteLink, resolvePath, seriesNotes, topicNames } from '../../core/queries.ts'
 import type { KnowledgeIndex, NoteCard } from '../../core/types.ts'
 import AppLink from '../../ui/AppLink.vue'
 import OutsideLink from '../../ui/OutsideLink.vue'
 import PrivateMark from '../../ui/PrivateMark.vue'
 import { bodyComponents } from './body/index.ts'
+import FinishLater from './FinishLater.vue'
 import LaterButton from './LaterButton.vue'
 import LinkPreview from './LinkPreview.vue'
 import NeedList from './NeedList.vue'
 import NextNotes from './NextNotes.vue'
 import NoteRows from './NoteRows.vue'
+import TermMark from './TermMark.vue'
 import { provideNoteContext } from './context.ts'
 import { kindHeaders } from './kinds/index.ts'
 import { useTrail } from './trail.ts'
@@ -31,6 +33,8 @@ const props = defineProps<{
   /** 预览别的笔记时用。 */
   load: NoteContentPort['load']
   later: LaterPort
+  /** 能不能把不懂的词记进「待补知识」，没解锁时是 null。 */
+  wants: WantPort | null
 }>()
 const article = ref<HTMLElement>()
 const { from } = useTrail()
@@ -52,8 +56,7 @@ const components = { ...bodyComponents, ...props.demos }
 
 <template>
   <article ref="article" class="mx-auto max-w-[45rem]">
-    <p class="text-mute">{{ placeOf(note) }}</p>
-    <h1 class="mt-2 text-[clamp(1.875rem,4vw,2.5rem)] leading-[1.25] font-semibold tracking-[-.01em] text-pretty">{{ note.title }}</h1>
+    <h1 class="text-[clamp(1.875rem,4vw,2.5rem)] leading-[1.25] font-semibold tracking-[-.01em] text-pretty">{{ note.title }}</h1>
     <p class="mt-3 flex flex-wrap items-center gap-x-4 text-mute">
       <time v-if="note.date" :datetime="note.date">{{ note.date }}</time>
       <span v-if="note.isPrivate" class="inline-flex items-center gap-1"><PrivateMark />需要解锁，别人看不到</span>
@@ -64,6 +67,7 @@ const components = { ...bodyComponents, ...props.demos }
     <NeedList v-if="note.needs.length" :needs="note.needs" data-preview />
     <component :is="kindHeaders[note.kind]" v-if="kindHeaders[note.kind]" :fields="content.fields" />
     <component :is="renderer" class="note-body" :body="content.body" :components="components" />
+    <FinishLater :later="later" :slug="note.slug" />
 
     <nav v-if="series.length > 1" class="mt-14" aria-label="同一系列">
       <h2 class="text-lg font-semibold">{{ note.series!.name }}</h2>
@@ -80,6 +84,7 @@ const components = { ...bodyComponents, ...props.demos }
     <NoteRows title="相关笔记" :rows="related" />
     <NoteRows title="这些笔记提到了它" :rows="mentions" :first="5" />
     <NextNotes v-if="near.previous || near.next" v-bind="near" />
+    <TermMark v-if="wants" :index="index" :wants="wants" :slug="note.slug" :sections="content.sections" :within="article" />
     <LinkPreview :index="index" :load="load" :later="later" :from="note.slug" :within="article" />
   </article>
 </template>

@@ -1,5 +1,6 @@
 import { nameKey } from './needs.ts'
-import type { DomainNode, KnowledgeIndex, NoteCard, OutlineItem, TopicRef } from './types.ts'
+import type { Want } from './ports.ts'
+import type { DomainNode, Folder, KnowledgeIndex, NoteCard, OutlineItem, TopicRef } from './types.ts'
 
 /** 首页立体图从下到上的各层，同一层里可以有多个领域。 */
 export function stackLayers(domains: DomainNode[]): DomainNode[][] {
@@ -17,19 +18,13 @@ export function domainNotes(index: KnowledgeIndex, domain: DomainNode): NoteCard
   return [...slugs].map(slug => index.notes[slug]!)
 }
 
-interface Branch {
-  name: string
-  note?: NoteCard
-  children: Branch[]
-}
-
 /**
- * 把一个目录里的笔记按分组排成大纲，分组出现在它第一篇笔记的位置。
- * 分组和同级的某篇笔记同名时合成一行，点它就打开那篇，下级缩进在它下面。
+ * 把一个目录里的笔记按分组放好，分组出现在它第一篇笔记的位置。
+ * 分组和同级的某篇笔记同名时合成一个，既是那篇笔记，也有下级。
  */
-export function topicOutline(index: KnowledgeIndex, ref: TopicRef): OutlineItem[] {
+function topicFolder(index: KnowledgeIndex, ref: TopicRef): Folder {
   const topic = index.domains.find(d => d.id === ref.domain)?.topics.find(t => t.id === ref.topic)
-  const root: Branch = { name: '', children: [] }
+  const root: Folder = { name: topic?.name ?? ref.topic, children: [] }
   for (const slug of topic?.notes ?? []) {
     const note = index.notes[slug]!
     // 从别处关联过来的笔记，分组属于它自己的目录，在这里不适用。
@@ -40,13 +35,34 @@ export function topicOutline(index: KnowledgeIndex, ref: TopicRef): OutlineItem[
     if (same) same.note = note
     else parent.children.push({ name: note.title, note, children: [] })
   }
-  const flatten = (branch: Branch, depth: number, prefix: string): OutlineItem[] =>
+  return root
+}
+
+/** 从领域到这篇所在的分组，一层一层排好。 */
+export function pathTo(index: KnowledgeIndex, { home, group }: NoteCard): Folder[] {
+  const domain = index.domains.find(d => d.id === home.domain)
+  const topics = (domain?.topics ?? []).map(t => ({ id: t.id, folder: topicFolder(index, { domain: home.domain, topic: t.id }) }))
+  let at = topics.find(t => t.id === home.topic)?.folder
+  const path = [{ name: domain?.name ?? home.domain, children: topics.map(t => t.folder).filter(f => f.children.length) }, ...(at ? [at] : [])]
+  for (const name of group) {
+    at = at?.children.find(c => c.name === name)
+    if (at) path.push(at)
+  }
+  return path
+}
+
+/** 这一层里一共有几篇，同名的那篇也算。 */
+export const notesIn = (folder: Folder): number => folder.children.reduce((sum, child) => sum + notesIn(child), folder.note ? 1 : 0)
+
+/** 把一个目录排成一行一行的大纲，下级缩进在上级下面。 */
+export function topicOutline(index: KnowledgeIndex, ref: TopicRef): OutlineItem[] {
+  const flatten = (branch: Folder, depth: number, prefix: string): OutlineItem[] =>
     branch.children.flatMap((child) => {
       const key = child.children.length || !child.note ? `${prefix}/${child.name}` : child.note.slug
       const inner = flatten(child, depth + 1, key)
       return [{ key, name: child.name, depth, note: child.note, count: inner.filter(i => i.note).length }, ...inner]
     })
-  return flatten(root, 0, `${ref.domain}/${ref.topic}`)
+  return flatten(topicFolder(index, ref), 0, `${ref.domain}/${ref.topic}`)
 }
 
 /** 只留下看得见的行：上级都展开了才显示。 */
@@ -74,10 +90,10 @@ export function groupsAround(items: OutlineItem[], slug: string): string[] {
   return keys
 }
 
-function childOf(parent: Branch, name: string): Branch {
+function childOf(parent: Folder, name: string): Folder {
   const found = parent.children.find(c => c.name === name)
   if (found) return found
-  const created: Branch = { name, children: [] }
+  const created: Folder = { name, children: [] }
   parent.children.push(created)
   return created
 }
@@ -108,29 +124,45 @@ function nearby(index: KnowledgeIndex, note: NoteCard): Set<string | null> {
   return new Set([...note.needs.map(n => n.note), ...basisOf(index, note.slug).map(b => b.note.slug)])
 }
 
-/** 写进了「先要懂」、但还没有笔记的知识。 */
+/** 叫这个名字的笔记，按标题和短名找。 */
+export const noteNamed = (index: KnowledgeIndex, name: string): NoteCard | undefined =>
+  Object.values(index.notes).find(n => [n.title, ...n.aka].some(other => nameKey(other) === nameKey(name)))
+
+/** 还没有笔记的知识：写进了「先要懂」的，或者读的时候自己记下的。 */
 export interface Gap {
   name: string
   place: TopicRef | null
   neededBy: NoteReason[]
   /** 直接或间接靠它的笔记一共有几篇。 */
   reach: number
+  /** 自己是在哪里记下的，没记过就是 null。那篇后来没了，note 也是 null。 */
+  seen: { note: NoteCard | null, hash: string, added: number } | null
+  /** 懂了，不用再补。 */
+  known: boolean
 }
 
-/** 靠它的内容越多，越排在前面。 */
-export function knowledgeGaps(index: KnowledgeIndex): Gap[] {
+/** 靠它的内容越多，越排在前面；都是自己记的，后记的在前。写好了同名的笔记就不再列出来。 */
+export function knowledgeGaps(index: KnowledgeIndex, wants: Want[] = []): Gap[] {
   const gaps = new Map<string, Gap>()
   for (const note of Object.values(index.notes)) {
     for (const need of note.needs.filter(n => !n.note)) {
-      const gap = gaps.get(nameKey(need.name)) ?? { name: need.name, place: null, neededBy: [], reach: 0 }
+      const gap = gaps.get(nameKey(need.name)) ?? emptyGap(need.name)
       gap.place ??= need.place
       gap.neededBy.push({ note, why: need.why })
       gaps.set(nameKey(need.name), gap)
     }
   }
   for (const gap of gaps.values()) gap.reach = laterNotes(index, gap.neededBy.map(n => n.note.slug)).size
-  return [...gaps.values()].sort((a, b) => b.reach - a.reach || a.name.localeCompare(b.name, 'zh'))
+  for (const { name, from, hash, added, state } of wants) {
+    const gap = gaps.get(nameKey(name)) ?? (from && !noteNamed(index, name) ? emptyGap(name) : null)
+    if (!gap || state === 'gone') continue
+    gap.known = state === 'known'
+    if (from) gap.seen = { note: index.notes[from] ?? null, hash, added }
+    gaps.set(nameKey(name), gap)
+  }
+  return [...gaps.values()].sort((a, b) => b.reach - a.reach || (b.seen?.added ?? 0) - (a.seen?.added ?? 0) || a.name.localeCompare(b.name, 'zh'))
 }
+const emptyGap = (name: string): Gap => ({ name, place: null, neededBy: [], reach: 0, seen: null, known: false })
 
 /** 从这几篇开始，一路往后数到所有靠它们的笔记，包括它们自己。 */
 export function laterNotes(index: KnowledgeIndex, slugs: string[]): Set<string> {

@@ -1,6 +1,6 @@
 import { inject } from 'vue'
 import type { Component, InjectionKey } from 'vue'
-import type { CatalogPort, DiagramPort, ImagePort, LaterPort, LockPort, NoteContentPort, ReadingLogPort, SearchPort, SyncPort } from './core/ports.ts'
+import type { CatalogPort, DiagramPort, ImagePort, LaterPort, LockPort, NoteContentPort, ReadingLogPort, SearchPort, SyncPort, WantPort } from './core/ports.ts'
 
 /** 页面能用到的全部外部能力。具体实现在 plugins/services.ts 里接入，页面不知道是谁提供的。 */
 export interface Services {
@@ -11,7 +11,9 @@ export interface Services {
   diagrams: DiagramPort
   readings: ReadingLogPort
   later: LaterPort
-  /** 看过的和「稍后再看」在几台设备之间同步得怎么样了。 */
+  /** 自己记下的待补知识。 */
+  wants: WantPort
+  /** 这些记录在几台设备之间同步得怎么样了。 */
   sync: SyncPort
   /** 这个版本的网站没有需要解锁的笔记时是 null。 */
   lock: LockPort | null

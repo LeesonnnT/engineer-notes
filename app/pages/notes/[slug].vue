@@ -4,10 +4,11 @@ import { createError, useAsyncData, useHead, useRoute } from '#imports'
 import { demos } from '~/features/demos'
 import NoteArticle from '~/features/reader/NoteArticle.vue'
 import NoteColumn from '~/features/reader/NoteColumn.vue'
+import NotePath from '~/features/reader/NotePath.vue'
 import { stepsOf, useTrail } from '~/features/reader/trail'
 import { useServices } from '~/services'
 
-const { catalog, content, images, diagrams, later, NoteBody } = useServices()
+const { catalog, content, images, diagrams, later, wants, lock, NoteBody } = useServices()
 const route = useRoute()
 const slug = String(route.params.slug)
 
@@ -33,6 +34,7 @@ useHead({
 
 <template>
   <NoteColumn v-if="index && note && body" :slug="slug" :hash="route.hash" :sections="body.sections" :steps="steps">
-    <NoteArticle :index="index" :note="note" :content="body" :renderer="NoteBody" :demos="demos" :images="images" :diagrams="diagrams" :load="content.load" :later="later" />
+    <template #path><NotePath :index="index" :note="note" /></template>
+    <NoteArticle :index="index" :note="note" :content="body" :renderer="NoteBody" :demos="demos" :images="images" :diagrams="diagrams" :load="content.load" :later="later" :wants="!lock || lock.isOpen ? wants : null" />
   </NoteColumn>
 </template>

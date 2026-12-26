@@ -33,11 +33,11 @@ export function createGithubReadings({ repo, token }: SyncAccess, request: typeo
     async read() {
       const response = await send({})
       // 第一次用，文件还没有。
-      if (response.status === 404) return { data: { visits: [], later: [] } }
+      if (response.status === 404) return { data: { visits: [], later: [], wants: [] } }
       if (!response.ok) throw new Error(`没有取到记录：${response.status}`)
       const { content, sha } = await response.json() as { content: string, sha: string }
-      const { visits = [], later = [] } = JSON.parse(decode(content)) as Partial<Readings>
-      return { data: { visits, later }, version: sha }
+      const { visits = [], later = [], wants = [] } = JSON.parse(decode(content)) as Partial<Readings>
+      return { data: { visits, later, wants }, version: sha }
     },
     async write(data, version) {
       const response = await send({

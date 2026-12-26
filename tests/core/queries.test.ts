@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { domains } from '../../knowledge.config.ts'
 import { buildIndex } from '../../app/core/build-index.ts'
-import { articleKey, basisOf, groupsAround, knowledgeGaps, mentionsOf, neighbours, relatedNotes, resolveNoteLink, seriesNotes, stackLayers, topicNames, topicOutline, visibleItems } from '../../app/core/queries.ts'
+import { articleKey, basisOf, groupsAround, knowledgeGaps, mentionsOf, neighbours, notesIn, pathTo, relatedNotes, resolveNoteLink, seriesNotes, stackLayers, topicNames, topicOutline, visibleItems } from '../../app/core/queries.ts'
+import type { Want } from '../../app/core/ports.ts'
+import { termFrom } from '../../app/core/needs.ts'
 import { tokenize } from '../../app/core/tokenize.ts'
 import { checkFrontmatter } from '../../app/core/note-schema.ts'
 
@@ -44,6 +46,11 @@ describe('查询', () => {
     expect(shown([mysql!, advanced!])).toHaveLength(6)
     expect(groupsAround(items, 'mysql')).toEqual([mysql])
     expect(groupsAround(items, 'basics')).toEqual([])
+
+    const path = pathTo(grouped, grouped.notes.lock!)
+    expect(path.map(f => [f.name, f.note?.slug, notesIn(f)])).toEqual([['后端', undefined, 5], ['数据库', undefined, 5], ['MySQL', 'mysql', 3], ['进阶', undefined, 2]])
+    expect(path[0]!.children).toEqual([path[1]])
+    expect(pathTo(grouped, grouped.notes.mysql!).map(f => f.name)).toEqual(['后端', '数据库'])
   })
 
   it('相对路径链接能找到目标，外部链接和页内链接不处理', () => {
@@ -113,6 +120,18 @@ describe('知识之间的关系', () => {
 
   it('缺口按后面有多少篇靠它来排，间接的也算', () => {
     expect(knowledgeGaps(linked).map(g => [g.name, g.reach, g.place?.topic])).toEqual([['按页读写', 3, 'operating-systems'], ['统计信息', 1, undefined]])
+  })
+
+  it('自己记下的和算出来的合在一起，写好了同名的笔记就没了', () => {
+    const want = (name: string, from: string | null, state: Want['state'] = 'want', added = 1): Want => ({ name, from, hash: '#x', added, at: 1, state })
+    const gaps = knowledgeGaps(linked, [want('页分裂', 'tree'), want('回表', 'missing', 'want', 2), want('记错的', 'tree', 'gone'), want('统计 信息', null, 'known'), want('以前算出来的', null), want(linked.notes.tree!.title, 'lookup')])
+    expect(gaps.map(g => [g.name, g.known, g.seen && (g.seen.note?.slug ?? null)])).toEqual([['按页读写', false, null], ['统计信息', true, null], ['回表', false, null], ['页分裂', false, 'tree']])
+    expect(gaps[2]!.seen).toMatchObject({ note: null, hash: '#x' })
+  })
+
+  it('选中的文字去掉两头的标点，跨行的和太长的不算一个词', () => {
+    expect(['「B+ 树」，', ' redo  log ', 'C#', '函数()', '。'].map(termFrom)).toEqual(['B+ 树', 'redo log', 'C#', '函数()', null])
+    expect(['第一行\n第二行', '长'.repeat(41), '100'].map(termFrom)).toEqual([null, null, null])
   })
 })
 

@@ -67,7 +67,8 @@ export function createTrail(readings: ReadingLogPort): Trail {
       if (clean(location.pathname) === path) history.replaceState({ ...history.state, reading: { ...entry(), ...patch } }, '')
     }
     const scroller = () => scrollerOf(column)
-    const links = () => [...column.querySelectorAll('a')]
+    // 面板里的链接打开时才有，不能算进去，不然回来时会数错。
+    const links = () => [...column.querySelectorAll<HTMLAnchorElement>('a:not([popover] a)')]
 
     if (leaving?.to === path) write({ trail: leaving.trail })
     leaving = null

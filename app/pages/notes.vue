@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { NuxtPage } from '#components'
 import { navigateTo, useAsyncData, useRoute } from '#imports'
-import { groupsAround, topicOutline } from '~/core/queries'
+import { groupsAround, knowledgeGaps, topicOutline } from '~/core/queries'
 import LockButton from '~/features/lock/LockButton.vue'
 import BackButton from '~/features/reader/BackButton.vue'
 import DomainRail from '~/features/reader/DomainRail.vue'
@@ -16,7 +16,7 @@ import AppLink from '~/ui/AppLink.vue'
 import SearchField from '~/ui/SearchField.vue'
 import ThemeToggle from '~/ui/ThemeToggle.vue'
 
-const { catalog, search, lock, readings, later } = useServices()
+const { catalog, search, lock, readings, later, wants } = useServices()
 const route = useRoute()
 const { data } = await useAsyncData('catalog', () => catalog.load())
 const index = computed(() => data.value ?? { domains: [], notes: {} })
@@ -65,11 +65,12 @@ function toggle(key: string) {
 const mounted = ref(false)
 onMounted(() => { mounted.value = true })
 const waiting = computed(() => mounted.value ? later.list().filter(i => index.value.notes[i.slug]).length : 0)
+const missing = computed(() => knowledgeGaps(index.value, mounted.value ? wants.list() : []).filter(g => !g.known).length)
 const lists = computed(() => [
   // 有些知识的笔记需要解锁，没解锁时缺口不准，先不放出来。
-  ...(!lock || lock.isOpen ? [{ to: '/notes/gaps', name: '待补知识', count: 0 }] : []),
-  { to: '/notes/recent', name: '接着看', count: waiting.value },
-  { to: '/notes', name: '最近更新', count: 0 },
+  ...(!lock || lock.isOpen ? [{ to: '/notes/gaps', name: '待补知识', count: missing.value, unit: '条' }] : []),
+  { to: '/notes/recent', name: '接着看', count: waiting.value, unit: '篇稍后再看' },
+  { to: '/notes', name: '最近更新', count: 0, unit: '' },
 ])
 const shell = ref<InstanceType<typeof ReaderShell>>()
 
@@ -99,7 +100,7 @@ function openFirst() {
       <DomainRail :domains="index.domains" :active="searching ? '' : shown" @select="select" />
       <div class="mt-auto flex items-end justify-between pt-2 text-mute">
         <div>
-          <AppLink v-for="link in lists" :key="link.to" :to="link.to" class="flex h-9 items-center px-3.5 transition-colors hover:text-ink aria-[current]:text-ink max-wide:h-11" :current="route.path.replace(/\/$/, '') === link.to">{{ link.name }}<span v-if="link.count" class="ml-2 text-[.8125rem] tabular-nums" :aria-label="`${link.count} 篇稍后再看`">{{ link.count }}</span></AppLink>
+          <AppLink v-for="link in lists" :key="link.to" :to="link.to" class="flex h-9 items-center px-3.5 transition-colors hover:text-ink aria-[current]:text-ink max-wide:h-11" :current="route.path.replace(/\/$/, '') === link.to">{{ link.name }}<span v-if="link.count" class="ml-2 text-[.8125rem] tabular-nums" :aria-label="`${link.count} ${link.unit}`">{{ link.count }}</span></AppLink>
         </div>
         <div class="flex">
           <LockButton v-if="lock" :lock="lock" />

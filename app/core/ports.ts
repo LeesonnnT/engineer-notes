@@ -59,6 +59,8 @@ export interface Visit {
   place: Place | null
   /** 读了百分之几。 */
   progress: number
+  /** 读完过。之后再打开来查东西，也不会又算成没读完。 */
+  finished?: true
 }
 
 /** 看过哪些笔记、各读到哪。 */
@@ -89,9 +91,38 @@ export interface LaterPort {
   /** 还没看的，后加的在前。 */
   list(): Later[]
   add(slug: string, from: string | null, hash?: string): void
+  /** 看完了，划掉。 */
   finish(slug: string): void
+  /** 不想看了，去掉，不算看完。 */
+  remove(slug: string): void
   /** 划错了，放回原来的位置。 */
   restore(slug: string): void
+}
+
+/** 读的时候记下的、还不懂的知识。自动算出来的待补知识点了「懂了」，也记在这里。 */
+export interface Want {
+  name: string
+  /** 是在哪篇里看到的。null 表示不是自己记的，是算出来的。 */
+  from: string | null
+  /** 在哪一节看到的，带 #，没有就是空的。 */
+  hash: string
+  /** 什么时候记下的，毫秒。 */
+  added: number
+  /** 最后一次改动的时间，毫秒。 */
+  at: number
+  /** want 还不懂，known 懂了，gone 记错了去掉的。 */
+  state: 'want' | 'known' | 'gone'
+}
+
+/** 名字不管大小写和空格，「B+树」和「B+ 树」是同一条。 */
+export interface WantPort {
+  /** 去掉的不算。 */
+  list(): Want[]
+  add(name: string, from: string, hash?: string): void
+  remove(name: string): void
+  /** 懂了，不用写笔记。 */
+  finish(name: string): void
+  restore(name: string): void
 }
 
 /** off 是没开通或没解锁；offline 是没连上，记录先留在本机；denied 是令牌失效了。 */

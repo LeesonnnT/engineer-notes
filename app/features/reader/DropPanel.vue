@@ -1,29 +1,37 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { nextTick, onMounted, ref } from 'vue'
 
-/** 点按钮打开的面板。宽屏贴在按钮下面，窄屏从顶栏下面展开，左右撑满。 */
+/** 点按钮打开的面板，贴在按钮下面。窄屏左右撑满；按钮没显示出来时，从顶栏下面展开。 */
 const props = defineProps<{ id: string, anchor?: HTMLElement, side: 'left' | 'right' }>()
-defineEmits<{ toggle: [] }>()
+const emit = defineEmits<{ open: [], toggle: [open: boolean] }>()
 
 const panel = ref<HTMLElement>()
-const spot = ref<Record<string, string>>({ '--top': '0px' })
+const spot = ref<Record<string, string>>({})
 
 function onToggle(event: ToggleEvent) {
+  if (event.newState === 'open') place()
+}
+/** 网速慢时，页面还没接管完就能点开，那时里面是空的，接管后补上。 */
+onMounted(() => nextTick(() => { if (panel.value?.matches(':popover-open')) place() }))
+function place() {
+  emit('open')
   const at = props.anchor?.getBoundingClientRect()
-  if (event.newState !== 'open' || !at) return
+  if (!at?.width) return void (spot.value = {})
   const gap = props.side === 'left' ? at.left : document.documentElement.clientWidth - at.right
-  spot.value = { '--top': `${at.bottom + 4}px`, [`--${props.side}`]: `${gap}px` }
+  // 按钮太靠边时往回挪，整个面板都看得见。
+  spot.value = { '--top': `${at.bottom + 4}px`, [`--${props.side}`]: `min(${gap}px, 100vw - 24.75rem)` }
 }
 defineExpose({ hide: () => panel.value?.hidePopover() })
 </script>
 
 <template>
-  <div :id="id" ref="panel" popover class="panel thin-scroll bg-panel dark:bg-well" data-scrolls :style="spot" @beforetoggle="onToggle" @toggle="$emit('toggle')"><slot /></div>
+  <div :id="id" ref="panel" popover class="panel thin-scroll bg-panel dark:bg-well" data-scrolls :style="spot" @beforetoggle="onToggle" @toggle="$emit('toggle', $event.newState === 'open')"><slot /></div>
 </template>
 
 <style scoped>
 .panel {
   position: fixed;
+  --top: 3.75rem;
   inset: var(--top) var(--right, auto) auto var(--left, auto);
   width: 24rem;
   max-height: min(34rem, 100dvh - var(--top) - 1.5rem);
@@ -41,6 +49,6 @@ defineExpose({ hide: () => panel.value?.hidePopover() })
 @starting-style { .panel:popover-open { opacity: 0; transform: translateY(-.375rem); } }
 
 @media (width < 56rem) {
-  .panel { inset: 3.75rem .75rem auto; width: auto; max-height: min(34rem, 100dvh - 7rem); }
+  .panel { inset: var(--top) .75rem auto; width: auto; }
 }
 </style>

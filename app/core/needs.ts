@@ -5,6 +5,12 @@ type Report = (message: string) => void
 /** 比较名字时不管大小写和空格：「B+树」和「B+ 树」是同一个。 */
 export const nameKey = (name: string) => name.toLowerCase().replace(/\s+/g, '')
 
+/** 从选中的文字里取出要记的词，去掉两头的标点。跨了行、太长、没有文字的不是一个词，返回 null。 */
+export function termFrom(selected: string): string | null {
+  const term = selected.trim().replace(/^[\s，。、；：？！,;:?!“”‘’"'「」『』《》【】]+|[\s，。、；：？！,;:?!“”‘’"'「」『』《》【】]+$/g, '')
+  return /\p{L}/u.test(term) && !/[\n\t]/.test(term) && [...term].length <= 40 ? term.replace(/\s+/g, ' ') : null
+}
+
 /** 把「名字：为什么需要它」拆开。名字前面可以加上「领域/目录/」，说明还没写的这篇该放在哪。 */
 export function parseNeeds(lines: string[], topics: Set<string>, report: Report): Need[] {
   return lines.flatMap((line): Need[] => {

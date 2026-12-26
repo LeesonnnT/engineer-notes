@@ -11,7 +11,7 @@ onMounted(() => { mounted.value = true })
 const added = computed(() => mounted.value && props.later.list().some(i => i.slug === props.slug))
 
 function toggle() {
-  if (added.value) props.later.finish(props.slug)
+  if (added.value) props.later.remove(props.slug)
   else props.later.add(props.slug, props.from, props.hash)
 }
 </script>

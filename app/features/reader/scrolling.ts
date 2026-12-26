@@ -18,7 +18,16 @@ export function readingLine(column: HTMLElement): number {
   return top + 4 * parseFloat(getComputedStyle(document.documentElement).fontSize)
 }
 
-const blocksOf = (column: HTMLElement) => [...column.querySelector('.note-body')?.children ?? []] as HTMLElement[]
+const bodyOf = (column: HTMLElement) => column.querySelector('.note-body')
+const blocksOf = (column: HTMLElement) => [...bodyOf(column)?.children ?? []] as HTMLElement[]
+
+/** 正文读了百分之几。看到正文最后一行就是 100，后面的相关笔记不算。 */
+function progressIn(column: HTMLElement): number {
+  const scroller = scrollerOf(column)
+  const bottom = scroller === column ? column.getBoundingClientRect().bottom : scroller.clientHeight
+  const end = scroller.scrollTop + bodyOf(column)!.getBoundingClientRect().bottom - bottom
+  return end > 0 ? Math.min(100, Math.round(100 * scroller.scrollTop / end)) : 100
+}
 
 /** 现在读到哪了。还在开头就返回 null。 */
 export function placeIn(column: HTMLElement): { place: Place, progress: number } | null {
@@ -30,7 +39,7 @@ export function placeIn(column: HTMLElement): { place: Place, progress: number }
   const { top, height } = blocks[at]!.getBoundingClientRect()
   return {
     place: { block: at, within: height ? Math.max(0, (line - top) / height) : 0 },
-    progress: Math.round(100 * scroller.scrollTop / (scroller.scrollHeight - scroller.clientHeight)),
+    progress: progressIn(column),
   }
 }
 
