@@ -82,8 +82,13 @@ function listen(server, port) {
     if (error.code === 'EADDRINUSE' && port < FIRST_PORT + 20) listen(server, port + 1)
     else throw error
   })
-  server.listen(port, '127.0.0.1', () => {
-    const url = `http://127.0.0.1:${port}/`
+  server.listen(port, '127.0.0.1')
+}
+
+/** 只在真正打开后说一次：前面的端口被占用时会换下一个，不能把没用上的也说出来。 */
+function announce(server) {
+  server.once('listening', () => {
+    const url = `http://127.0.0.1:${server.address().port}/`
     console.log(`\n工程师手记：${url}\n关掉这个窗口就会停止。`)
     if (!args.includes('--no-open')) open(url)
   })
@@ -96,5 +101,7 @@ function open(url) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === normalize(process.argv[1])) {
   if (!args.includes('--public')) refresh()
-  listen(createSiteServer(SITE), FIRST_PORT)
+  const server = createSiteServer(SITE)
+  announce(server)
+  listen(server, FIRST_PORT)
 }

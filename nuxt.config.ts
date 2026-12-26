@@ -5,6 +5,8 @@ import { currentScope, outputDir } from './scripts/lib/scope.ts'
 const scope = currentScope()
 /** 公开版里放了加密的笔记，由 scripts/build.ts 告诉我们。 */
 const hasLocked = scope === 'public' && process.env.NOTES_LOCKED === '1'
+/** 设了同步用的令牌，阅读记录能在几台设备之间同步。 */
+const hasSync = hasLocked && process.env.NOTES_SYNC === '1'
 const BUILD_DIR = { local: '.nuxt-local', public: '.nuxt', sealed: '.nuxt-sealed' }
 
 export default defineNuxtConfig({
@@ -15,7 +17,7 @@ export default defineNuxtConfig({
 
   // 每个版本的中间文件分开放，需要解锁的内容不会留在公开版的缓存里。
   buildDir: BUILD_DIR[scope],
-  runtimeConfig: { public: { hasLocked } },
+  runtimeConfig: { public: { hasLocked, hasSync } },
 
   // 所有引用都写明来源，依赖方向才能被检查。
   imports: { autoImport: false },
@@ -75,7 +77,7 @@ export default defineNuxtConfig({
     'prerender:routes'({ routes }) {
       const notes = Object.values(readNotes(scope).index.notes)
       const wanted = scope === 'sealed' ? notes.filter(n => n.isPrivate) : notes
-      const pages = scope === 'sealed' ? [] : ['/', '/notes', ...wanted.map(n => `/notes/${n.slug}`)]
+      const pages = scope === 'sealed' ? [] : ['/', '/notes', '/notes/recent', '/notes/gaps', ...wanted.map(n => `/notes/${n.slug}`)]
       const data = ['/data/catalog.json', '/data/search.json', ...wanted.map(n => `/data/notes/${n.slug}.json`)]
       for (const route of [...pages, ...data]) routes.add(route)
     },

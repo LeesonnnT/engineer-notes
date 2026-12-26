@@ -1,14 +1,19 @@
 import type {
   DomainConfig, DomainNode, Issue, KnowledgeIndex, NoteCard, RawNote, TopicRef,
 } from './types.ts'
+import { linkNeeds, parseNeeds } from './needs.ts'
+import { articleKey, linkKey, pageKey } from './queries.ts'
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
+/** /notes/ 下面已经有页面用了的名字。 */
+const TAKEN = ['recent', 'gaps']
 
 /** 把领域清单和所有笔记整理成知识索引，同时列出需要修的问题。 */
 export function buildIndex(domains: DomainConfig[], rawNotes: RawNote[]): { index: KnowledgeIndex, issues: Issue[] } {
   const issues: Issue[] = [...checkDomains(domains)]
   const topics = new Set(domains.flatMap(d => d.topics.map(t => `${d.id}/${t.id}`)))
   const notes = new Map<string, NoteCard>()
+  const sources = new Map<string, NoteCard>()
 
   for (const raw of rawNotes) {
     const report = (message: string) => issues.push({ path: raw.path, message })
@@ -17,9 +22,15 @@ export function buildIndex(domains: DomainConfig[], rawNotes: RawNote[]): { inde
     const taken = notes.get(card.slug)
     if (taken) report(`网址名 ${card.slug} 和 ${taken.path} 重复，请给其中一篇写上不同的 slug`)
     else notes.set(card.slug, card)
+    if (!card.source) continue
+    const same = sources.get(articleKey(card.source))
+    if (same) report(`原文地址和 ${same.path} 重复，只留一篇写 source，链接才知道该打开哪篇`)
+    else sources.set(articleKey(card.source), card)
   }
 
   linkRelated(notes, issues)
+  linkNeeds(notes, issues)
+  linkMentions(notes, sources, rawNotes)
 
   return {
     index: { domains: domains.map(d => toDomainNode(d, [...notes.values()])), notes: Object.fromEntries(notes) },
@@ -57,6 +68,11 @@ function toCard(raw: RawNote, topics: Set<string>, report: (message: string) => 
     return null
   }
 
+  if (TAKEN.includes(slug)) {
+    report(`网址名 ${slug} 已经是网站自己的页面，请换个文件名或写上 slug`)
+    return null
+  }
+
   const also: TopicRef[] = []
   for (const ref of raw.also ?? []) {
     const [d, t] = ref.split('/')
@@ -78,6 +94,10 @@ function toCard(raw: RawNote, topics: Set<string>, report: (message: string) => 
     also,
     related: raw.related ?? [],
     series: raw.series ?? null,
+    source: raw.source ?? '',
+    aka: raw.aka ?? [],
+    needs: parseNeeds(raw.needs ?? [], topics, report),
+    mentions: [],
     isPrivate: raw.isPrivate,
     path: raw.path,
   }
@@ -100,6 +120,16 @@ function linkRelated(notes: Map<string, NoteCard>, issues: Issue[]) {
     }
   }
   for (const note of notes.values()) note.related = [...links.get(note.slug)!]
+}
+
+function linkMentions(notes: Map<string, NoteCard>, sources: Map<string, NoteCard>, rawNotes: RawNote[]) {
+  const byPath = new Map([...notes.values()].flatMap(note => [[note.path, note], [pageKey(note.slug), note]] as const))
+  for (const { path, links } of rawNotes) {
+    const note = byPath.get(path)
+    if (!note || !links) continue
+    const found = links.map(href => linkKey(path, href) ?? '').map(key => byPath.get(key) ?? sources.get(key))
+    note.mentions = [...new Set(found.filter(n => n && n !== note).map(n => n!.slug))]
+  }
 }
 
 function toDomainNode(domain: DomainConfig, notes: NoteCard[]): DomainNode {

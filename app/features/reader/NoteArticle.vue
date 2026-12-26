@@ -1,14 +1,21 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { Component } from 'vue'
-import type { DiagramPort, ImagePort, NoteContent } from '../../core/ports.ts'
-import { relatedNotes, resolveNoteLink, resolvePath, seriesNotes, topicNames } from '../../core/queries.ts'
+import type { DiagramPort, ImagePort, LaterPort, NoteContent, NoteContentPort } from '../../core/ports.ts'
+import { basisOf, mentionsOf, neighbours, relatedNotes, resolveNoteLink, resolvePath, seriesNotes, topicNames } from '../../core/queries.ts'
 import type { KnowledgeIndex, NoteCard } from '../../core/types.ts'
 import AppLink from '../../ui/AppLink.vue'
+import OutsideLink from '../../ui/OutsideLink.vue'
 import PrivateMark from '../../ui/PrivateMark.vue'
 import { bodyComponents } from './body/index.ts'
+import LaterButton from './LaterButton.vue'
+import LinkPreview from './LinkPreview.vue'
+import NeedList from './NeedList.vue'
+import NextNotes from './NextNotes.vue'
+import NoteRows from './NoteRows.vue'
 import { provideNoteContext } from './context.ts'
 import { kindHeaders } from './kinds/index.ts'
+import { useTrail } from './trail.ts'
 import './note-body.css'
 
 const props = defineProps<{
@@ -21,7 +28,12 @@ const props = defineProps<{
   demos: Record<string, Component>
   images: ImagePort
   diagrams: DiagramPort
+  /** 预览别的笔记时用。 */
+  load: NoteContentPort['load']
+  later: LaterPort
 }>()
+const article = ref<HTMLElement>()
+const { from } = useTrail()
 
 provideNoteContext({
   linkTo: href => resolveNoteLink(props.index, props.note, href),
@@ -29,21 +41,27 @@ provideNoteContext({
   drawDiagram: (source, look) => props.diagrams.draw(source, look),
 })
 
-const place = computed(() => topicNames(props.index, props.note.home).join(' / '))
+const placeOf = (note: NoteCard) => topicNames(props.index, note.home).join(' / ')
 const series = computed(() => seriesNotes(props.index, props.note))
-const related = computed(() => relatedNotes(props.index, props.note))
+const basis = computed(() => basisOf(props.index, props.note.slug).map(({ note, why }) => ({ note, text: why })))
+const related = computed(() => relatedNotes(props.index, props.note).map(note => ({ note, text: note.summary })))
+const mentions = computed(() => mentionsOf(props.index, props.note).map(note => ({ note, text: placeOf(note) })))
+const near = computed(() => neighbours(props.index, props.note))
 const components = { ...bodyComponents, ...props.demos }
 </script>
 
 <template>
-  <article class="mx-auto max-w-[45rem]">
-    <p class="text-mute">{{ place }}</p>
+  <article ref="article" class="mx-auto max-w-[45rem]">
+    <p class="text-mute">{{ placeOf(note) }}</p>
     <h1 class="mt-2 text-[clamp(1.875rem,4vw,2.5rem)] leading-[1.25] font-semibold tracking-[-.01em] text-pretty">{{ note.title }}</h1>
     <p class="mt-3 flex flex-wrap items-center gap-x-4 text-mute">
       <time v-if="note.date" :datetime="note.date">{{ note.date }}</time>
       <span v-if="note.isPrivate" class="inline-flex items-center gap-1"><PrivateMark />需要解锁，别人看不到</span>
+      <OutsideLink v-if="note.source" :href="note.source" class="transition-colors hover:text-ink">原文</OutsideLink>
+      <LaterButton :later="later" :slug="note.slug" :from="from[0] ?? null" class="-my-2 py-2" />
     </p>
 
+    <NeedList v-if="note.needs.length" :needs="note.needs" data-preview />
     <component :is="kindHeaders[note.kind]" v-if="kindHeaders[note.kind]" :fields="content.fields" />
     <component :is="renderer" class="note-body" :body="content.body" :components="components" />
 
@@ -58,15 +76,10 @@ const components = { ...bodyComponents, ...props.demos }
       </ol>
     </nav>
 
-    <nav v-if="related.length" class="mt-10" aria-label="相关笔记">
-      <h2 class="text-lg font-semibold">相关笔记</h2>
-      <ul class="mt-2 -mx-3">
-        <li v-for="item in related" :key="item.slug">
-          <AppLink :to="`/notes/${item.slug}`" class="block rounded-[.5625rem] px-3 py-2 transition-colors hover:bg-hover">
-            {{ item.title }}<span class="block text-[.9375rem] text-mute">{{ item.summary }}</span>
-          </AppLink>
-        </li>
-      </ul>
-    </nav>
+    <NoteRows title="它是这些内容的基础" :rows="basis" />
+    <NoteRows title="相关笔记" :rows="related" />
+    <NoteRows title="这些笔记提到了它" :rows="mentions" :first="5" />
+    <NextNotes v-if="near.previous || near.next" v-bind="near" />
+    <LinkPreview :index="index" :load="load" :later="later" :from="note.slug" :within="article" />
   </article>
 </template>

@@ -3,6 +3,7 @@ title: "MySQL 事务"
 date: 2026-08-23
 order: 21
 group: ["关系型数据库","MySQL数据库","SQL 语言","TCL-事务控制语言"]
+aka: [事务]
 ---
 
 ## 事务简介

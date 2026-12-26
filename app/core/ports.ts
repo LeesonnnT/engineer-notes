@@ -5,9 +5,20 @@ export interface CatalogPort {
   load(): Promise<KnowledgeIndex>
 }
 
+/** 正文里的一个小节，id 是标题在页面上的位置。 */
+export interface Section {
+  id: string
+  title: string
+  /** 是不是大节下面的小节。 */
+  isSub: boolean
+}
+
 /** 一篇笔记的正文。body 的格式由具体实现决定，页面只负责转交给对应的渲染组件。 */
 export interface NoteContent {
   body: unknown
+  sections: Section[]
+  /** 开头的一小段文字，没有简介时用来预览。 */
+  opening: string
   /** 某种内容类型特有的字段，如项目复盘的背景、取舍、结果。 */
   fields: Record<string, string>
 }
@@ -33,6 +44,61 @@ export interface LockPort {
   unlock(key: string): Promise<UnlockResult>
   /** 让这个浏览器忘掉密钥。 */
   forget(): void
+}
+
+/** 读到了正文从上往下第几段、这一段读过了多少（0 到 1）。窗口宽窄变了也对得上。 */
+export interface Place {
+  block: number
+  within: number
+}
+
+export interface Visit {
+  slug: string
+  /** 最后一次看的时间，毫秒。 */
+  at: number
+  place: Place | null
+  /** 读了百分之几。 */
+  progress: number
+}
+
+/** 看过哪些笔记、各读到哪。 */
+export interface ReadingLogPort {
+  /** 最近看过的在前。 */
+  list(): Visit[]
+  /** 打开了一篇，上次读到的地方还留着。 */
+  open(slug: string): void
+  reach(slug: string, place: Place, progress: number): void
+}
+
+/** 看到时没空细看，先记下来的一篇。 */
+export interface Later {
+  slug: string
+  /** 是在哪篇里看到的。 */
+  from: string | null
+  /** 要看的那一节，带 #，没有就是空的。 */
+  hash: string
+  /** 什么时候加进来的，毫秒。 */
+  added: number
+  /** 最后一次改动的时间，毫秒。 */
+  at: number
+  /** 看完划掉了。 */
+  done: boolean
+}
+
+export interface LaterPort {
+  /** 还没看的，后加的在前。 */
+  list(): Later[]
+  add(slug: string, from: string | null, hash?: string): void
+  finish(slug: string): void
+  /** 划错了，放回原来的位置。 */
+  restore(slug: string): void
+}
+
+/** off 是没开通或没解锁；offline 是没连上，记录先留在本机；denied 是令牌失效了。 */
+export type SyncState = 'off' | 'ok' | 'offline' | 'denied'
+
+export interface SyncPort {
+  readonly state: SyncState
 }
 
 /** 画图用的颜色和字体，和网站当前的外观一致。颜色写成十六进制。 */

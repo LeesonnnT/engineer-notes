@@ -2,7 +2,7 @@
 
 .note-body :is(p, ul, ol, blockquote) { margin-top: 1.125rem; }
 .note-body > :first-child { margin-top: 0; }
-.note-body :is(h2, h3, h4, h5, h6) { font-weight: 600; line-height: 1.4; scroll-margin-top: 1.5rem; }
+.note-body :is(h2, h3, h4, h5, h6) { font-weight: 600; line-height: 1.4; scroll-margin-top: 4rem; }
 .note-body h2 { margin-top: 2.75rem; font-size: 1.5rem; }
 .note-body h3 { margin-top: 2rem; font-size: 1.1875rem; }
 .note-body :is(h4, h5, h6) { margin-top: 1.5rem; }

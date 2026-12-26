@@ -3,6 +3,10 @@ title: "MySQL 索引优化与 EXPLAIN 执行计划全解析（MySQL 8.4 版）"
 date: 2026-12-24
 order: 29
 group: ["关系型数据库","进阶"]
+aka: [EXPLAIN]
+needs:
+  - 查询优化器：EXPLAIN 显示的就是优化器选出来的查法
+  - 聚簇索引与回表：看懂 Extra 里的覆盖索引，要先知道回表
 ---
 
 ## 一、什么是 EXPLAIN？为什么大多用来优化 SELECT？

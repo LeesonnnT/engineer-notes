@@ -13,6 +13,9 @@ type Bytes = Uint8Array<ArrayBuffer>
 /** 目录的文件名是固定的。密钥输错时也能取到它，才分得清是密钥不对，还是网络断了。 */
 export const CATALOG = '/data/catalog.json'
 
+/** 同步阅读记录用的仓库和令牌。 */
+export const SYNC = '/data/sync.json'
+
 export class WrongKeyError extends Error {
   override name = 'WrongKeyError'
 }

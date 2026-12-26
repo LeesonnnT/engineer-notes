@@ -3,6 +3,9 @@ title: "MySQL 慢查询（Slow Query）深度解析与治理指南（MySQL 8.4 �
 date: 2026-12-15
 order: 31
 group: ["关系型数据库","进阶","相关概念"]
+aka: [慢查询]
+needs:
+  - EXPLAIN：找到慢 SQL 之后，用它看问题出在哪
 ---
 
 ## 一、什么是慢查询？

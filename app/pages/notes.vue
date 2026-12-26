@@ -1,20 +1,22 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { NuxtPage } from '#components'
 import { navigateTo, useAsyncData, useRoute } from '#imports'
 import { groupsAround, topicOutline } from '~/core/queries'
 import LockButton from '~/features/lock/LockButton.vue'
+import BackButton from '~/features/reader/BackButton.vue'
 import DomainRail from '~/features/reader/DomainRail.vue'
 import ReaderShell from '~/features/reader/ReaderShell.vue'
 import NoteList from '~/features/reader/NoteList.vue'
 import type { NoteGroup } from '~/features/reader/NoteList.vue'
+import { createTrail, provideTrail, stepsOf } from '~/features/reader/trail'
 import { useNoteSearch } from '~/features/search/useNoteSearch'
 import { useServices } from '~/services'
 import AppLink from '~/ui/AppLink.vue'
 import SearchField from '~/ui/SearchField.vue'
 import ThemeToggle from '~/ui/ThemeToggle.vue'
 
-const { catalog, search, lock } = useServices()
+const { catalog, search, lock, readings, later } = useServices()
 const route = useRoute()
 const { data } = await useAsyncData('catalog', () => catalog.load())
 const index = computed(() => data.value ?? { domains: [], notes: {} })
@@ -23,6 +25,10 @@ const { query, active: searching, results, message } = useNoteSearch(search, () 
 const slug = computed(() => String(route.params.slug ?? ''))
 const note = computed(() => index.value.notes[slug.value])
 const domainOf = (id: string) => index.value.domains.find(d => d.id === id)
+
+const trail = createTrail(readings)
+provideTrail(trail)
+const steps = computed(() => stepsOf(trail, index.value.notes))
 
 const shown = ref(note.value?.home.domain ?? index.value.domains.find(d => d.place === 'layer')?.id ?? '')
 // 打开别的领域的笔记时，列表跟过去；这篇也关联在当前领域里，就留在原地。
@@ -55,6 +61,16 @@ function toggle(key: string) {
   if (!opened.value.delete(key)) opened.value.add(key)
 }
 
+// 记录在浏览器里，生成网页时还没有。
+const mounted = ref(false)
+onMounted(() => { mounted.value = true })
+const waiting = computed(() => mounted.value ? later.list().filter(i => index.value.notes[i.slug]).length : 0)
+const lists = computed(() => [
+  // 有些知识的笔记需要解锁，没解锁时缺口不准，先不放出来。
+  ...(!lock || lock.isOpen ? [{ to: '/notes/gaps', name: '待补知识', count: 0 }] : []),
+  { to: '/notes/recent', name: '接着看', count: waiting.value },
+  { to: '/notes', name: '最近更新', count: 0 },
+])
 const shell = ref<InstanceType<typeof ReaderShell>>()
 
 function select(id: string) {
@@ -71,16 +87,24 @@ function openFirst() {
 
 <template>
   <ReaderShell ref="shell" class="text-[.9375rem]" :style="{ '--accent': accent }">
-    <template #brand><AppLink to="/" class="text-[1.0625rem] font-semibold">工程师手记</AppLink></template>
+    <template #brand>
+      <BackButton v-if="steps.length" :steps="steps" class="-ml-3" @back="trail.back" />
+      <AppLink v-else to="/" class="text-[1.0625rem] font-semibold">工程师手记</AppLink>
+    </template>
     <template #actions><ThemeToggle /></template>
 
     <template #rail>
-      <AppLink to="/" class="mb-5 px-3.5 text-lg font-semibold max-wide:hidden">工程师手记</AppLink>
+      <!-- 窄屏平时在顶栏里；顶栏换成返回按钮时，从目录里也能回首页 -->
+      <AppLink to="/" class="mb-5 px-3.5 text-lg font-semibold" :class="{ 'max-wide:hidden': !steps.length }">工程师手记</AppLink>
       <DomainRail :domains="index.domains" :active="searching ? '' : shown" @select="select" />
-      <div class="mt-auto flex flex-wrap items-center pt-2 text-mute">
-        <AppLink to="/notes" class="mr-auto flex h-11 items-center px-3.5 transition-colors hover:text-ink">最近更新</AppLink>
-        <LockButton v-if="lock" :lock="lock" />
-        <ThemeToggle class="max-wide:hidden" />
+      <div class="mt-auto flex items-end justify-between pt-2 text-mute">
+        <div>
+          <AppLink v-for="link in lists" :key="link.to" :to="link.to" class="flex h-9 items-center px-3.5 transition-colors hover:text-ink aria-[current]:text-ink max-wide:h-11" :current="route.path.replace(/\/$/, '') === link.to">{{ link.name }}<span v-if="link.count" class="ml-2 text-[.8125rem] tabular-nums" :aria-label="`${link.count} 篇稍后再看`">{{ link.count }}</span></AppLink>
+        </div>
+        <div class="flex">
+          <LockButton v-if="lock" :lock="lock" />
+          <ThemeToggle class="max-wide:hidden" />
+        </div>
       </div>
     </template>
 

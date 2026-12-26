@@ -13,7 +13,7 @@
 | 命令 | 作用 |
 | --- | --- |
 | `pnpm dev` | 边写边看，保存后页面自动更新 |
-| `pnpm check` | 检查笔记：字段、网址重名、失效的链接和图片 |
+| `pnpm check` | 检查笔记：字段、网址重名、失效的链接和图片、「先要懂」有没有绕圈；再列出新写的笔记可能漏连的地方 |
 | `pnpm build` | 生成本地版，放在 `site/`，全部笔记直接能看 |
 | `pnpm build:public` | 生成公开版，放在 `site-public/`，需要解锁的笔记不放，或者加密后再放 |
 | `pnpm keys` | 设置或更换解锁用的密钥 |
@@ -34,10 +34,23 @@
 网站是公开的，别人只看得到 `content/` 里的笔记。点锁形按钮输入一次密钥，这个浏览器就能看到全部笔记，手机也一样。
 
 - **真的加密了**：笔记、图片、标题和文件名都在生成网站时加密（AES-256），密钥对了才在浏览器里还原。没有密钥，下载了文件也看不到内容，只能看出一共有多少个文件、各有多大。
+- **重新锁上**：点锁形按钮选「重新锁上」，这个浏览器会忘掉密钥，「接着看」里的记录也一起清掉。开通了同步的话，存在 GitHub 上的那份还在，再解锁就回来了。
 - **密钥放在哪**：你的密码管理器里一份，GitHub 仓库的 Secrets 里一份。不写进代码，也不会出现在网站文件里。
 - **第一次设置**：运行 `pnpm keys`，照着四步做。它会生成密钥、复制好每一步要填的内容、打开对应的页面。
 - **密钥忘了或泄露了**：运行 `pnpm keys` 选只换密钥，再重新部署。旧密钥打不开新网站，但别人用旧密钥已经看过、存下的内容收不回来。
 - **只改了需要解锁的笔记**：推送私有仓库后，到公开仓库的 Actions → 部署网站 → Run workflow 点一下，网站才会更新。
+
+### 几台设备同步阅读记录
+
+「接着看」里的内容（稍后再看的、看过哪些、各读到哪）可以在解锁过的设备之间同步。没开通时，各自存在自己的浏览器里。本地版不参与同步。
+
+- **存在哪**：私有仓库 `engineer-notes-reading` 里的 `readings.json`。每改一次是一次提交，误删了能从历史里找回。
+- **怎么合并**：同一篇以后改的为准。连不上 GitHub 时先存在本机，下次补上。
+- **开通**：
+  1. 新建私有仓库 `engineer-notes-reading`，空着就行。
+  2. 在 [令牌页面](https://github.com/settings/personal-access-tokens/new?name=engineer-notes-reading&expires_in=none&contents=write) 生成一个令牌，Repository access 只选这一个仓库，权限里 Contents 是 Read and write。
+  3. 在公开仓库的 Settings → Secrets and variables → Actions 里新建 `SYNC_TOKEN`，粘贴令牌，再重新部署。
+- **令牌安全吗**：它和笔记一起加密，解锁后才拿得到，而且只能读写这一个仓库。换令牌就更新 `SYNC_TOKEN` 再部署一次。
 
 加密方式在 `app/core/sealed-box.ts`，生成时加密在 `scripts/lib/seal-notes.ts`，浏览器里还原在 `app/adapters/locked-notes/`。
 
@@ -50,6 +63,8 @@
 | 内容类型 | `app/core/note-schema.ts` 加字段，`app/features/reader/kinds/` 加样式组件并登记 |
 | 文章里的互动演示 | `app/features/demos/` 加组件并登记，用 `::名字` 写进 Markdown |
 | 新页面 | `app/features/` 加一个功能，`app/pages/` 加一个页面，数据都来自同一份知识索引 |
+| 网页记住的东西 | 用 `app/adapters/browser-storage/` 里的 `browserMemory`，别直接用 localStorage |
+| 换同步的地方，比如自己的服务器 | 照 `app/adapters/github-sync/index.ts` 写一个能读能写的，在 `app/plugins/services.ts` 换上 |
 | 换搜索引擎 | 在 `app/adapters/` 写新的实现，在 `app/plugins/services.ts` 换上，`tests/adapters/search.test.ts` 要继续通过 |
 
 ## 代码结构

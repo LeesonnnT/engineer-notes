@@ -1,3 +1,4 @@
+import { nameKey } from './needs.ts'
 import type { DomainNode, KnowledgeIndex, NoteCard, OutlineItem, TopicRef } from './types.ts'
 
 /** 首页立体图从下到上的各层，同一层里可以有多个领域。 */
@@ -81,8 +82,68 @@ function childOf(parent: Branch, name: string): Branch {
   return created
 }
 
+/** 相关但不是前置，也不靠这篇的笔记，那两种另外列。 */
 export function relatedNotes(index: KnowledgeIndex, note: NoteCard): NoteCard[] {
-  return note.related.map(slug => index.notes[slug]!)
+  const listed = nearby(index, note)
+  return note.related.filter(slug => !listed.has(slug)).map(slug => index.notes[slug]!)
+}
+
+export interface NoteReason {
+  note: NoteCard
+  why: string
+}
+
+/** 哪些笔记要先懂这篇。只在那些笔记里写一次，这边自动列出来。 */
+export function basisOf(index: KnowledgeIndex, slug: string): NoteReason[] {
+  return Object.values(index.notes).flatMap(note => note.needs.filter(n => n.note === slug).map(({ why }) => ({ note, why })))
+}
+
+/** 正文里链接到这篇、又没在别处列出来的笔记。 */
+export function mentionsOf(index: KnowledgeIndex, note: NoteCard): NoteCard[] {
+  const listed = new Set([...nearby(index, note), ...note.related, ...seriesNotes(index, note).map(n => n.slug)])
+  return Object.values(index.notes).filter(n => n.mentions.includes(note.slug) && !listed.has(n.slug))
+}
+
+function nearby(index: KnowledgeIndex, note: NoteCard): Set<string | null> {
+  return new Set([...note.needs.map(n => n.note), ...basisOf(index, note.slug).map(b => b.note.slug)])
+}
+
+/** 写进了「先要懂」、但还没有笔记的知识。 */
+export interface Gap {
+  name: string
+  place: TopicRef | null
+  neededBy: NoteReason[]
+  /** 直接或间接靠它的笔记一共有几篇。 */
+  reach: number
+}
+
+/** 靠它的内容越多，越排在前面。 */
+export function knowledgeGaps(index: KnowledgeIndex): Gap[] {
+  const gaps = new Map<string, Gap>()
+  for (const note of Object.values(index.notes)) {
+    for (const need of note.needs.filter(n => !n.note)) {
+      const gap = gaps.get(nameKey(need.name)) ?? { name: need.name, place: null, neededBy: [], reach: 0 }
+      gap.place ??= need.place
+      gap.neededBy.push({ note, why: need.why })
+      gaps.set(nameKey(need.name), gap)
+    }
+  }
+  for (const gap of gaps.values()) gap.reach = laterNotes(index, gap.neededBy.map(n => n.note.slug)).size
+  return [...gaps.values()].sort((a, b) => b.reach - a.reach || a.name.localeCompare(b.name, 'zh'))
+}
+
+/** 从这几篇开始，一路往后数到所有靠它们的笔记，包括它们自己。 */
+export function laterNotes(index: KnowledgeIndex, slugs: string[]): Set<string> {
+  const found = new Set(slugs)
+  for (const slug of found) for (const { note } of basisOf(index, slug)) found.add(note.slug)
+  return found
+}
+
+/** 目录里排在前后的两篇，和左边列表的顺序一样。 */
+export function neighbours(index: KnowledgeIndex, note: NoteCard): { previous: NoteCard | null, next: NoteCard | null } {
+  const notes = topicOutline(index, note.home).flatMap(item => item.note ?? [])
+  const at = notes.indexOf(note)
+  return { previous: notes[at - 1] ?? null, next: notes[at + 1] ?? null }
 }
 
 export function seriesNotes(index: KnowledgeIndex, note: NoteCard): NoteCard[] {
@@ -100,12 +161,48 @@ export function topicNames(index: KnowledgeIndex, ref: TopicRef): [string, strin
   return [domain?.name ?? ref.domain, topic?.name ?? ref.topic]
 }
 
-/** 把笔记里的相对路径链接（如 ../networks/http.md）换成目标笔记，找不到返回 null。 */
-export function resolveNoteLink(index: KnowledgeIndex, from: NoteCard, href: string): NoteCard | null {
+/** note 是要打开的笔记，null 表示就在这一篇里。hash 是要去的小节，带 #，可以是空的。 */
+export interface NoteTarget {
+  note: NoteCard | null
+  hash: string
+}
+
+/**
+ * 笔记里的链接在这个网站里通向哪。认三种写法：指向笔记文件的相对路径（如 ../networks/http.md）、
+ * 在本站复制的地址，和某篇笔记 source 里写的原文地址。都对不上就返回 null，照原样打开。
+ */
+export function resolveNoteLink(index: KnowledgeIndex, from: NoteCard, href: string): NoteTarget | null {
+  const hash = /#.+$/.exec(href)?.[0] ?? ''
+  const key = linkKey(from.path, href)
+  const note = key && Object.values(index.notes).find(n => n.path === key || pageKey(n.slug) === key || (n.source && articleKey(n.source) === key))
+  if (!note) return null
+  if (note !== from) return { note, hash }
+  // 指向自己的链接：有小节就在这一篇里跳，没有就是想去看原文。
+  return hash ? { note: null, hash } : null
+}
+
+/** 在本站复制来的笔记地址，自己电脑上打开的和线上的都算。线上换了地址就加一个，旧的留着，以前贴的链接才不会断。 */
+const OWN_PAGE = /^https?:\/\/(?:(?:127\.0\.0\.1|localhost)(?::\d+)?|leesonnnt\.github\.io\/engineer-notes)\/notes\/([a-z0-9-]+)\/?$/i
+
+export const pageKey = (slug: string) => `/notes/${slug}`
+
+/** 链接指向哪：笔记文件的路径、本站的网址，或者整理过的原文地址。都不是就返回 null。 */
+export function linkKey(from: string, href: string): string | null {
   const [target = ''] = href.split(/[?#]/)
+  const own = OWN_PAGE.exec(target)?.[1]
+  if (own) return pageKey(own)
+  if (/^https?:/i.test(target)) return articleKey(target)
   if (!target || /^[a-z]+:|^\/\//i.test(target)) return null
-  const path = resolvePath(from.path, target).replace(/\.md$/, '')
-  return Object.values(index.notes).find(n => n.path === path) ?? null
+  return resolvePath(from, target).replace(/\.md$/, '')
+}
+
+/** 同一篇文章的地址有好几种写法：带不带 www、语言代码、结尾的斜杠和参数。去掉这些再比较。 */
+export function articleKey(address: string): string {
+  return address
+    .replace(/[?#].*$/, '')
+    .replace(/^https?:\/\/(www\.)?/i, '')
+    .replace(/^([^/]+)\/(zh|en)(?=\/|$)/i, '$1')
+    .replace(/\/+$/, '')
 }
 
 /** 以 from 所在的文件夹为起点解析相对路径。 */

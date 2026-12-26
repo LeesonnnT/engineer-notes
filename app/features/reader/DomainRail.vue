@@ -27,6 +27,8 @@ const at = computed(() => props.domains.findIndex(d => d.id === props.active))
 <style scoped>
 .rail { --row: 2.5rem; }
 @media (width < 56rem) { .rail { --row: 2.75rem; } }
+/* 矮屏幕收紧一点，全部领域和下面的按钮不用滚动就能看到。 */
+@media (width >= 56rem) and (height < 40rem) { .rail { --row: 2.25rem; } }
 .pill {
   position: absolute;
   inset: 0 0 auto;

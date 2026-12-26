@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { domains } from '../../knowledge.config.ts'
 import { buildIndex } from '../../app/core/build-index.ts'
-import { groupsAround, resolveNoteLink, seriesNotes, stackLayers, topicNames, topicOutline, visibleItems } from '../../app/core/queries.ts'
+import { articleKey, basisOf, groupsAround, knowledgeGaps, mentionsOf, neighbours, relatedNotes, resolveNoteLink, seriesNotes, stackLayers, topicNames, topicOutline, visibleItems } from '../../app/core/queries.ts'
 import { tokenize } from '../../app/core/tokenize.ts'
 import { checkFrontmatter } from '../../app/core/note-schema.ts'
 
@@ -48,14 +48,71 @@ describe('查询', () => {
 
   it('相对路径链接能找到目标，外部链接和页内链接不处理', () => {
     const from = index.notes.binary!
-    expect(resolveNoteLink(index, from, './float.md')?.slug).toBe('float')
-    expect(resolveNoteLink(index, from, '../../frontend/javascript/number.md#nan')?.slug).toBe('number')
+    expect(resolveNoteLink(index, from, './float.md')).toEqual({ note: index.notes.float, hash: '' })
+    expect(resolveNoteLink(index, from, '../../frontend/javascript/number.md#nan')).toEqual({ note: index.notes.number, hash: '#nan' })
     expect(resolveNoteLink(index, from, 'https://example.com/float.md')).toBeNull()
+    for (const site of ['http://127.0.0.1:4310', 'http://localhost:3000', 'https://leesonnnt.github.io/engineer-notes']) {
+      expect(resolveNoteLink(index, from, `${site}/notes/float/#a`)).toEqual({ note: index.notes.float, hash: '#a' })
+      expect(resolveNoteLink(index, from, `${site}/notes/missing`)).toBeNull()
+    }
+    expect(resolveNoteLink(index, from, 'https://example.com/notes/float')).toBeNull()
     expect(resolveNoteLink(index, from, '#top')).toBeNull()
+  })
+
+  it('指向原文的链接打开自己的笔记，网址写法不同也认得', () => {
+    const { index: linked } = buildIndex(domains, [
+      { path: 'foundations/computer-organization/heap', isPrivate: false, title: '堆', source: 'https://example.com/zh/algo/heap/' },
+      { path: 'foundations/computer-organization/sort', isPrivate: false, title: '排序' },
+    ])
+    const { heap, sort } = linked.notes
+    for (const href of ['https://example.com/zh/algo/heap/', 'https://www.example.com/algo/heap', 'http://example.com/algo/heap/?from=sort']) {
+      expect(resolveNoteLink(linked, sort!, href)).toEqual({ note: heap, hash: '' })
+    }
+    expect(resolveNoteLink(linked, sort!, 'https://example.com/algo/heap/#用法')).toEqual({ note: heap, hash: '#用法' })
+    expect(resolveNoteLink(linked, sort!, 'https://example.com/algo/heap-sort/')).toBeNull()
+    expect(resolveNoteLink(linked, sort!, 'https://other.com/algo/heap/')).toBeNull()
+    // 在这一篇里指向自己的原文：有小节就页内跳，没有就去看原文。
+    expect(resolveNoteLink(linked, heap!, 'https://example.com/algo/heap/#用法')).toEqual({ note: null, hash: '#用法' })
+    expect(resolveNoteLink(linked, heap!, 'https://example.com/algo/heap/')).toBeNull()
+    expect(articleKey('https://example.com/zhongwen/a')).toBe('example.com/zhongwen/a')
   })
 
   it('给出目录的中文名', () => {
     expect(topicNames(index, { domain: 'frontend', topic: 'javascript' })).toEqual(['前端', 'JS'])
+  })
+})
+
+describe('知识之间的关系', () => {
+  const at = (file: string, extra = {}) => ({ path: `backend/databases/${file}`, isPrivate: false, title: file, ...extra })
+  const { index: linked, issues } = buildIndex(domains, [
+    at('tree', { needs: ['foundations/operating-systems/按页读写：树有多矮'] }),
+    at('lookup', { needs: ['tree：叶子里放什么'], links: ['./tree.md', './lookup.md#x'] }),
+    at('explain', { needs: ['lookup：看懂回表', '统计信息：估得准不准'], related: ['lookup', 'rules'] }),
+    at('rules', { links: ['./tree.md#a', 'https://x.com/p?from=1', '../../gone/x/y.md'] }),
+    at('copied', { source: 'https://www.x.com/zh/p/' }),
+  ])
+  const slugs = (notes: { slug: string }[]) => notes.map(n => n.slug)
+
+  it('写一次「先要懂」，另一头自动知道自己是谁的基础', () => {
+    expect(issues).toEqual([])
+    expect(basisOf(linked, 'tree').map(b => [b.note.slug, b.why])).toEqual([['lookup', '叶子里放什么']])
+  })
+
+  it('正文里的链接也算提到，原文地址一样；已经列出来的不重复', () => {
+    expect(slugs(mentionsOf(linked, linked.notes.tree!))).toEqual(['rules'])
+    expect(slugs(mentionsOf(linked, linked.notes.copied!))).toEqual(['rules'])
+    expect(linked.notes.lookup!.mentions).toEqual(['tree'])
+    expect(slugs(relatedNotes(linked, linked.notes.explain!))).toEqual(['rules'])
+  })
+
+  it('上一篇和下一篇跟着目录的顺序，两头是空的', () => {
+    const { index: ordered } = buildIndex(domains, [at('c', { order: 3 }), at('a', { order: 1, group: ['组'] }), at('b', { order: 2 }), at('d', { order: 4, group: ['组'] })])
+    const near = (slug: string) => { const { previous, next } = neighbours(ordered, ordered.notes[slug]!); return [previous?.slug, next?.slug] }
+    expect(['a', 'd', 'b', 'c'].map(near)).toEqual([[undefined, 'd'], ['a', 'b'], ['d', 'c'], ['b', undefined]])
+  })
+
+  it('缺口按后面有多少篇靠它来排，间接的也算', () => {
+    expect(knowledgeGaps(linked).map(g => [g.name, g.reach, g.place?.topic])).toEqual([['按页读写', 3, 'operating-systems'], ['统计信息', 1, undefined]])
   })
 })
 

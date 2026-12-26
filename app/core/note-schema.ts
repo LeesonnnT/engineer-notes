@@ -11,7 +11,10 @@ const base = {
   tags: z.array(z.string()).optional(),
   also: z.array(z.string()).optional(),
   related: z.array(z.string()).optional(),
+  aka: z.array(z.string().min(1)).optional(),
+  needs: z.array(z.string()).optional(),
   series: z.object({ name: z.string(), order: z.number() }).optional(),
+  source: z.url({ protocol: /^https?$/, error: 'source 要写完整的网址，以 https:// 开头' }).optional(),
 }
 
 /** 内容类型和它特有的字段。加一种类型就加一项，再到 features/reader/kinds.ts 登记样式。 */
@@ -49,6 +52,8 @@ export function checkFrontmatter(data: unknown): string[] {
 function explain(issue: z.core.$ZodIssue, data: Record<string, unknown>): string {
   if (issue.code === 'unrecognized_keys') return `不认识的字段 ${issue.keys.join('、')}，检查是不是写错了`
   const name = issue.path.join('.')
+  // 用了英文冒号，会被当成另一种格式。
+  if (issue.path[0] === 'needs' && issue.path.length > 1) return 'needs 里每条写成「名字：为什么需要它」，中间用中文冒号'
   if (issue.path.length === 1 && data[name] === undefined) return `缺少 ${name}`
   return issue.code === 'invalid_type' ? `${name} 的格式不对` : `${name}：${issue.message}`
 }

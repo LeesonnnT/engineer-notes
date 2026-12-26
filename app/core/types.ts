@@ -29,6 +29,17 @@ export interface SeriesRef {
   order: number
 }
 
+/** 开头写的一条「先要懂」。 */
+export interface Need {
+  name: string
+  /** 为什么需要它，读者靠这句判断要不要点过去。 */
+  why: string
+  /** 对应的笔记网址名，null 表示还没有这篇笔记。 */
+  note: string | null
+  /** 还没写的这篇该放在哪个目录，没写明就是 null。 */
+  place: TopicRef | null
+}
+
 /** 从 Markdown 文件读出来、还没整理的一篇笔记。 */
 export interface RawNote {
   /** 相对内容根目录的路径，不带扩展名，如 foundations/computer-organization/binary。 */
@@ -45,6 +56,12 @@ export interface RawNote {
   also?: string[] | null
   related?: string[] | null
   series?: SeriesRef | null
+  source?: string | null
+  aka?: string[] | null
+  /** 每条写成「名字：为什么需要它」。 */
+  needs?: string[] | null
+  /** 正文里的全部链接，照原样。 */
+  links?: string[] | null
 }
 
 /** 整理好的笔记信息，不含正文。所有页面都只认识它。 */
@@ -62,6 +79,13 @@ export interface NoteCard {
   also: TopicRef[]
   related: string[]
   series: SeriesRef | null
+  /** 这篇笔记对应的原文地址，没有就是空的。别的笔记里指向它的链接，都会改成打开这篇。 */
+  source: string
+  /** 短名。别的笔记写「先要懂」时用它来指这篇。 */
+  aka: string[]
+  needs: Need[]
+  /** 正文里链接到的笔记。 */
+  mentions: string[]
   isPrivate: boolean
   path: string
 }

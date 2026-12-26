@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { BAR_TOOLS } from './element-ids.ts'
 
 /**
  * 阅读页的外框。宽屏是领域、列表、正文三栏；
@@ -41,7 +42,8 @@ onBeforeUnmount(() => wide?.removeEventListener('change', onWide))
   <div class="shell">
     <header class="bar">
       <slot name="brand" />
-      <button ref="opener" type="button" class="ml-auto flex h-11 items-center gap-2 rounded-full px-4 hover:bg-hover" :aria-expanded="open" aria-controls="directory" @click="show">
+      <div :id="BAR_TOOLS" class="ml-auto shrink-0" />
+      <button ref="opener" type="button" class="flex h-11 shrink-0 items-center gap-2 rounded-full px-2.5 hover:bg-hover" :aria-expanded="open" aria-controls="directory" @click="show">
         <svg class="size-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h7" /></svg>目录
       </button>
       <slot name="actions" />

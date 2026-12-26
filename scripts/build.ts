@@ -16,6 +16,10 @@ const built = join(outputDir(scope), 'public')
 /** 设了密钥，公开版里才会放上加密的笔记。 */
 const key = scope === 'public' ? process.env.NOTES_KEY : undefined
 if (key && !parseKey(key)) fail(['NOTES_KEY 的格式不对，要用 pnpm keys 生成的那种。'])
+/** 设了令牌，解锁后的几台设备就能同步阅读记录。令牌和笔记一起加密。 */
+const token = key ? process.env.SYNC_TOKEN?.trim() : undefined
+const repo = process.env.SYNC_REPO
+if (token && !repo) fail(['设了 SYNC_TOKEN，还要用 SYNC_REPO 说明存到哪个仓库。'])
 if (key && !existsSync(PRIVATE_DIR)) fail(['设了 NOTES_KEY，但是没有找到 content-private/ 文件夹。'])
 
 const { index, issues } = readNotes(scope)
@@ -37,7 +41,7 @@ if (!data) fail(['构建没有完成，原来的网站没有动。'])
 rmSync(join(built, '__nuxt_content'), { recursive: true, force: true })
 
 const sealed = key
-  ? await sealNotes(key, join(outputDir('sealed'), 'public'), join(built, 'locked')).catch((error: Error) => fail(secret([`加密没有完成：${error.message}`])))
+  ? await sealNotes(key, join(outputDir('sealed'), 'public'), join(built, 'locked'), token && repo ? { repo, token } : null).catch((error: Error) => fail(secret([`加密没有完成：${error.message}`])))
   : null
 
 const problems = checkOutput(Object.values(index.notes))
@@ -52,12 +56,14 @@ rmSync(old, { recursive: true, force: true })
 console.log(`\n${scope === 'local' ? '本地版' : '公开版'}已更新：${target}（${Object.keys(index.notes).length} 篇）`)
 if (sealed) console.log(`另外加密了 ${sealed.notes} 篇需要解锁的笔记和 ${sealed.images} 张图片。`)
 else if (scope === 'public') console.log('没有设置 NOTES_KEY，这次只有公开笔记。')
+if (sealed && !token) console.log('没有设置 SYNC_TOKEN，阅读记录只存在各自的浏览器里。')
 
 /** 返回有没有成功。sealed 版的输出里有笔记的网址名，平时不显示，失败时才拿出来看。 */
 function generate(scope: Scope): Promise<boolean> {
   const quiet = scope === 'sealed'
-  const env: NodeJS.ProcessEnv = { ...process.env, NOTES_SCOPE: scope, NOTES_LOCKED: key ? '1' : '' }
+  const env: NodeJS.ProcessEnv = { ...process.env, NOTES_SCOPE: scope, NOTES_LOCKED: key ? '1' : '', NOTES_SYNC: token ? '1' : '' }
   delete env.NOTES_KEY
+  delete env.SYNC_TOKEN
   const nuxt = join(ROOT, 'node_modules/nuxt/bin/nuxt.mjs')
   const run = spawn(process.execPath, [nuxt, 'generate'], {
     cwd: ROOT,
@@ -92,6 +98,7 @@ function findLeaks(): string[] {
   if (existsSync(join(built, 'media/private'))) leaks.push('公开版里出现了没加密的图片')
   for (const file of globSync('**/*.{html,json,js,txt,xml,sql}', { cwd: built })) {
     const text = readFileSync(join(built, file), 'utf8')
+    if (token && text.includes(token)) leaks.push(`公开版的 ${file} 里出现了没加密的同步令牌`)
     for (const note of leakedNotes(text, secrets, publicTitles)) leaks.push(`公开版的 ${file} 里出现了需要解锁的笔记「${note.title}」`)
   }
   return leaks

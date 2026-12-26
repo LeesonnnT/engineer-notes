@@ -19,6 +19,13 @@ export interface LockedNotes extends LockPort {
   library: NoteLibrary
   /** 用记住的密钥试着解锁，网页打开时调用一次。没有记住过就返回 null。 */
   restore(): Promise<UnlockResult | null>
+  /** 解锁后读一个加密的 JSON 文件。 */
+  read<T>(path: string): Promise<T>
+}
+
+interface Opened {
+  library: NoteLibrary
+  read<T>(path: string): Promise<T>
 }
 
 const TYPES: Record<string, string> = {
@@ -26,15 +33,15 @@ const TYPES: Record<string, string> = {
 }
 
 export function createLockedNotes(publicNotes: NoteLibrary, fetchSealed: FetchSealed, keys: KeyStore): LockedNotes {
-  const opened = shallowRef<NoteLibrary>()
+  const opened = shallowRef<Opened>()
   let restoring: Promise<UnlockResult | null> = Promise.resolve(null)
 
   async function unlock(key: string): Promise<UnlockResult> {
     try {
-      const library = await openLibrary(key, fetchSealed)
+      const found = await openNotes(key, fetchSealed)
       // 目录能还原出来，就说明密钥是对的。
-      await library.catalog.load()
-      opened.value = library
+      await found.library.catalog.load()
+      opened.value = found
       keys.write(key)
       return 'open'
     }
@@ -46,12 +53,16 @@ export function createLockedNotes(publicNotes: NoteLibrary, fetchSealed: FetchSe
   /** 正在用记住的密钥解锁时先等一等，免得先拿到公开的那份。 */
   async function current(): Promise<NoteLibrary> {
     await restoring
-    return opened.value ?? publicNotes
+    return opened.value?.library ?? publicNotes
   }
 
   return {
     get isOpen() { return !!opened.value },
     unlock,
+    async read<T>(path: string) {
+      if (!opened.value) throw new Error('还没有解锁')
+      return opened.value.read<T>(path)
+    },
     restore() {
       const key = keys.read()
       if (key) {
@@ -74,21 +85,24 @@ export function createLockedNotes(publicNotes: NoteLibrary, fetchSealed: FetchSe
         search: async query => (await current()).search.search(query),
       },
       content: { load: async note => (note.isPrivate ? await current() : publicNotes).content.load(note) },
-      images: { find: (path, isPrivate) => ((isPrivate && opened.value) || publicNotes).images.find(path, isPrivate) },
+      images: { find: (path, isPrivate) => ((isPrivate && opened.value?.library) || publicNotes).images.find(path, isPrivate) },
     },
   }
 }
 
-async function openLibrary(key: string, fetchSealed: FetchSealed): Promise<NoteLibrary> {
+async function openNotes(key: string, fetchSealed: FetchSealed): Promise<Opened> {
   const box = await createSealedBox(key)
   const read = async (path: string) => box.open(path, await fetchSealed(await box.nameOf(path)))
 
-  return createLibrary(
-    (async path => unpackJson(await read(path))) as FetchJson,
+  const readJson = async <T>(path: string) => unpackJson<T>(await read(path))
+
+  const library = createLibrary(
+    readJson as FetchJson,
     (path) => {
       const file = decodeURI(path)
       const type = TYPES[file.split('.').pop()!.toLowerCase()]
       return { open: async () => URL.createObjectURL(new Blob([await read(file)], { type })) }
     },
   )
+  return { library, read: readJson }
 }

@@ -47,6 +47,44 @@ describe('buildIndex', () => {
     expect(messages([note('base/cpu/二进制')])[0]).toContain('网址名')
     expect(messages([note('base/cpu/a', { related: ['gone'] })])[0]).toContain('gone 不存在')
     expect(messages([note('base/cpu/a', { also: ['web/css'] })])[0]).toContain('web/css 不存在')
+    expect(messages([note('base/cpu/a', { source: 'https://x.com/zh/p/' }), note('web/js/b', { source: 'https://x.com/p' })])[0]).toContain('原文地址和 base/cpu/a 重复')
+  })
+
+  it('「先要懂」按网址名、短名、标题找到笔记，找不到的算还没写', () => {
+    const { index, issues } = buildIndex(domains, [
+      note('web/js/explain', { needs: ['b+树：叶子里放什么', 'cache：少读几次', '优化器说明：查法是它选的', 'base/cpu/按页读写：树有多矮'] }),
+      note('base/cpu/tree', { title: '为什么选它', aka: ['B+ 树'] }), note('base/cpu/cache', { title: '缓存' }), note('base/cpu/opt', { title: '优化器说明' }),
+    ])
+    expect(issues).toEqual([])
+    expect(index.notes.explain!.needs).toEqual([
+      { name: 'b+树', why: '叶子里放什么', note: 'tree', place: null },
+      { name: '缓存', why: '少读几次', note: 'cache', place: null },
+      { name: '优化器说明', why: '查法是它选的', note: 'opt', place: null },
+      { name: '按页读写', why: '树有多矮', note: null, place: { domain: 'base', topic: 'cpu' } },
+    ])
+  })
+
+  it('报出「先要懂」里的问题', () => {
+    const needs = (lines: string[], ...others: RawNote[]) => messages([note('base/cpu/a', { needs: lines }), ...others])[0]
+    expect(needs(['只有名字'])).toContain('名字：为什么需要它')
+    expect(needs(['web/css/盒模型：x'])).toContain('目录 web/css 不存在')
+    expect(needs(['b-tree：x'])).toContain('b-tree 不存在')
+    expect(needs(['a：x'])).toContain('这篇自己')
+    expect(needs(['b：x', '树：y'], note('web/js/b', { title: '树' }))).toContain('写了两次')
+    expect(needs(['树：x'], note('web/js/b', { title: '树' }), note('web/js/c', { title: '树' }))).toContain('有 2 篇都叫「树」')
+    expect(messages([note('base/cpu/a', { aka: ['树'] }), note('web/js/b', { aka: ['树'] })])[0]).toContain('已经被 base/cpu/a 用了')
+  })
+
+  it('「先要懂」绕圈时说清楚是哪几篇，只报一次', () => {
+    const found = messages([note('base/cpu/a', { title: '甲', needs: ['b：x'] }), note('web/js/b', { title: '乙', needs: ['甲：y'] }), note('web/js/c', { needs: ['a：z'] })])
+    expect(found).toEqual(['「先要懂」绕了一圈：甲 → 乙 → 甲。去掉其中不是必需的一条'])
+  })
+
+  it('公开笔记写需要解锁的知识时用短名，不能写它的网址名', () => {
+    const secret = note('web/js/secret', { isPrivate: true, aka: ['暗号'] })
+    expect(messages([note('base/cpu/a', { needs: ['secret：x'] }), secret])[0]).toContain('改写成它的短名')
+    expect(buildIndex(domains, [note('base/cpu/a', { needs: ['暗号：x'] }), secret]).index.notes.a!.needs[0]!.note).toBe('secret')
+    expect(buildIndex(domains, [note('base/cpu/a', { needs: ['暗号：x'] })]).index.notes.a!.needs[0]!.note).toBeNull()
   })
 
   it('公开笔记不能关联需要解锁的笔记，反过来可以', () => {

@@ -3,6 +3,10 @@ title: "MySQL 索引底层原理：为什么 InnoDB 选择 B+ 树？"
 date: 2026-12-24
 order: 28
 group: ["关系型数据库","进阶"]
+aka: [B+ 树索引]
+needs:
+  - foundations/operating-systems/按页读写：一页能放多少个键，决定了树有多矮
+  - algorithms/data-structures/二叉搜索树：有序才能边比较边排除，B+ 树是它的延伸
 ---
 
 ## 硬件约束：为什么数据库最怕磁盘随机 I/O，以及 `16 KB` 数据页

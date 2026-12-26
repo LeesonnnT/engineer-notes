@@ -47,6 +47,9 @@ jobs:
       - run: pnpm build:public
         env:
           NOTES_KEY: ${{ secrets.NOTES_KEY }}
+          # 设了这个令牌，几台设备的阅读记录才会同步，存在下面这个私有仓库里。
+          SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          SYNC_REPO: ${{ github.repository }}-reading
           NUXT_APP_BASE_URL: ${{ steps.pages.outputs.base_path }}/
       - uses: actions/upload-pages-artifact@v5
         with:

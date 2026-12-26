@@ -34,7 +34,8 @@ export function readNotes(scope: Scope): { index: KnowledgeIndex, issues: Issue[
       checkLinks(body, full, report)
       if (!problems.length) {
         sources.push({ path: relative(ROOT, full).replaceAll('\\', '/'), title: String(data.title), isPrivate: root.isPrivate, text: body })
-        raw.push({ ...(data as unknown as RawNote), path: path.replace(/\.md$/, ''), isPrivate: root.isPrivate })
+        const links = [...body.replace(CODE, '').matchAll(LINK)].filter(([link]) => !link.startsWith('!')).map(([, href]) => href!)
+        raw.push({ ...(data as unknown as RawNote), path: path.replace(/\.md$/, ''), isPrivate: root.isPrivate, links })
       }
     }
   }
