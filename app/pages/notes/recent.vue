@@ -9,17 +9,19 @@ import { useServices } from '~/services'
 import AppLink from '~/ui/AppLink.vue'
 import PrivateMark from '~/ui/PrivateMark.vue'
 
-const { catalog, readings, later, sync } = useServices()
+const { catalog, lock, readings, later, sync } = useServices()
 const { data } = await useAsyncData('catalog', () => catalog.load())
 const trail = useTrail()
 useHead({ title: '接着看 - 工程师手记' })
 
 const WHERE: Record<SyncState, string> = {
   off: '记录只存在这个浏览器里。',
+  starting: '正在和其他设备同步。',
   ok: '几台设备的记录已经同步。',
   offline: '现在连不上 GitHub，记录先存在这台设备上，连上后自动补。',
   denied: '同步用的令牌失效了，要换一个新的。记录先存在这台设备上。',
 }
+const where = computed(() => sync.isOffered && lock && !lock.isOpen ? '记录只存在这个浏览器里，解锁后才会同步到其他设备。' : WHERE[sync.state])
 
 /** 记录在浏览器里，生成网页时还没有。 */
 const mounted = ref(false)
@@ -61,7 +63,7 @@ function dayOf({ at }: Visit): string {
   <div class="px-[clamp(1.25rem,4vw,3.5rem)] pt-11 pb-16 max-wide:pt-7 wide:thin-scroll wide:h-full">
     <div class="mx-auto max-w-[45rem]">
       <h1 class="text-[clamp(1.875rem,4vw,2.5rem)] leading-[1.25] font-semibold tracking-[-.01em]">接着看</h1>
-      <p class="mt-2 text-mute">{{ WHERE[sync.state] }}</p>
+      <p data-catalog class="mt-2 text-mute">{{ where }}</p>
       <div data-catalog>
         <section class="mt-7">
           <h2 class="text-[.8125rem] text-mute">稍后再看</h2>

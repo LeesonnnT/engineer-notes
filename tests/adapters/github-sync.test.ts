@@ -110,6 +110,17 @@ describe('在几台设备之间同步', () => {
     expect([phone.sync.state, phone.waiting()]).toEqual(['denied', ['a']])
   })
 
+  it('解锁后、连上之前说正在同步，不说只存在本机', async () => {
+    const phone = device(github())
+    expect(phone.sync.state).toBe('off')
+    const started = phone.start()
+    expect(phone.sync.state).toBe('starting')
+    await started
+    expect(phone.sync.state).toBe('ok')
+    phone.sync.stop()
+    expect(phone.sync.state).toBe('off')
+  })
+
   it('停下后清掉本机的，不会再取回来，也不影响存好的', async () => {
     const hub = github()
     const phone = device(hub)

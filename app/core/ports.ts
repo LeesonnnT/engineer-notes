@@ -125,10 +125,12 @@ export interface WantPort {
   restore(name: string): void
 }
 
-/** off 是没开通或没解锁；offline 是没连上，记录先留在本机；denied 是令牌失效了。 */
-export type SyncState = 'off' | 'ok' | 'offline' | 'denied'
+/** off 是没开始；starting 是刚开始，还没连上；offline 是没连上，记录先留在本机；denied 是令牌失效了。 */
+export type SyncState = 'off' | 'starting' | 'ok' | 'offline' | 'denied'
 
 export interface SyncPort {
+  /** 开通了没有。开通了也要解锁后才开始同步。 */
+  readonly isOffered: boolean
   readonly state: SyncState
 }
 

@@ -15,7 +15,7 @@ export interface Sync extends SyncPort {
 }
 
 /** 每次都先取最新的，和本机的合并，有不同才存回去。没连上时记录还在本机，下次再补。 */
-export function createSync(store: ReadingStore): Sync {
+export function createSync(store: ReadingStore, isOffered = true): Sync {
   const state = shallowRef<SyncState>('off')
   let remote: RemoteReadings | null = null
   let running: Promise<void> | null = null
@@ -53,10 +53,12 @@ export function createSync(store: ReadingStore): Sync {
   })
 
   return {
+    isOffered,
     get state() { return state.value },
     run,
     start(next) {
       remote = next
+      state.value = 'starting'
       void run()
     },
     stop() {

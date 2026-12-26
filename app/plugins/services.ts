@@ -24,7 +24,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     { cache: import.meta.server || !import.meta.dev },
   )
   const store = createReadingStore({ visits: browserMemory('notes-read'), later: browserMemory('notes-later'), wants: browserMemory('notes-wants') })
-  const sync = createSync(store)
+  const sync = createSync(store, hasSync)
   const locked = hasLocked ? createLockedNotes(publicNotes, name => fetchBytes(url(`/locked/${name}.bin`)), browserMemory('notes-key')) : null
 
   /** 已经画在页面上的列表换成完整的。 */
