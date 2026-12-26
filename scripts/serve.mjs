@@ -19,7 +19,7 @@ const TYPES = {
 
 export function createSiteServer(site) {
   return createServer((request, response) => {
-    // 只回应本机地址，别的网站不能借浏览器来读私密笔记。
+    // 只回应本机地址，别的网站不能借浏览器来读需要解锁的笔记。
     const host = (request.headers.host ?? '').replace(/:\d+$/, '')
     if (host !== '127.0.0.1' && host !== 'localhost') return response.writeHead(403).end()
 

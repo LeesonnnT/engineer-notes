@@ -1,12 +1,12 @@
 import { inject, provide } from 'vue'
 import type { InjectionKey } from 'vue'
-import type { DiagramPort } from '../../core/ports.ts'
+import type { DiagramPort, ImageSource } from '../../core/ports.ts'
 import type { NoteCard } from '../../core/types.ts'
 
 /** 正文里的组件要用到的东西：链接和图片要知道自己在哪篇笔记里，才能解析相对路径。 */
 export interface NoteContext {
   linkTo: (href: string) => NoteCard | null
-  imageUrl: (src: string) => string
+  findImage: (src: string) => ImageSource
   drawDiagram: DiagramPort['draw']
 }
 
@@ -15,5 +15,5 @@ const key: InjectionKey<NoteContext> = Symbol('note')
 export const provideNoteContext = (context: NoteContext) => provide(key, context)
 
 export function useNoteContext(): NoteContext {
-  return inject(key, { linkTo: () => null, imageUrl: src => src, drawDiagram: () => Promise.reject(new Error('没有接入画图')) })
+  return inject(key, { linkTo: () => null, findImage: src => src, drawDiagram: () => Promise.reject(new Error('没有接入画图')) })
 }

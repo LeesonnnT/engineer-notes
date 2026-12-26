@@ -49,9 +49,9 @@ describe('buildIndex', () => {
     expect(messages([note('base/cpu/a', { also: ['web/css'] })])[0]).toContain('web/css 不存在')
   })
 
-  it('公开笔记不能关联私密笔记，反过来可以', () => {
+  it('公开笔记不能关联需要解锁的笔记，反过来可以', () => {
     const secret = note('web/js/secret', { isPrivate: true })
-    expect(messages([note('base/cpu/a', { related: ['secret'] }), secret])[0]).toContain('私密笔记')
+    expect(messages([note('base/cpu/a', { related: ['secret'] }), secret])[0]).toContain('需要解锁')
     expect(messages([note('base/cpu/a'), { ...secret, related: ['a'] }])).toEqual([])
   })
 })

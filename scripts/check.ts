@@ -9,4 +9,4 @@ if (issues.length) {
   process.exit(1)
 }
 const notes = Object.values(index.notes)
-console.log(`检查通过：公开 ${notes.filter(n => !n.isPrivate).length} 篇，私密 ${notes.filter(n => n.isPrivate).length} 篇。`)
+console.log(`检查通过：公开 ${notes.filter(n => !n.isPrivate).length} 篇，需要解锁 ${notes.filter(n => n.isPrivate).length} 篇。`)

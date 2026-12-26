@@ -91,7 +91,7 @@ function linkRelated(notes: Map<string, NoteCard>, issues: Issue[]) {
       const target = notes.get(slug)
       if (!target) issues.push({ path: note.path, message: `related 里的 ${slug} 不存在` })
       else if (target.isPrivate && !note.isPrivate) {
-        issues.push({ path: note.path, message: `公开笔记不能关联私密笔记 ${slug}，放到网上会断开` })
+        issues.push({ path: note.path, message: `公开笔记不能关联需要解锁的笔记 ${slug}，别人打开会断开` })
       }
       else if (target !== note) {
         links.get(note.slug)!.add(slug)

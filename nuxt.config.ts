@@ -3,6 +3,9 @@ import { readNotes } from './scripts/lib/read-notes.ts'
 import { currentScope, outputDir } from './scripts/lib/scope.ts'
 
 const scope = currentScope()
+/** 公开版里放了加密的笔记，由 scripts/build.ts 告诉我们。 */
+const hasLocked = scope === 'public' && process.env.NOTES_LOCKED === '1'
+const BUILD_DIR = { local: '.nuxt-local', public: '.nuxt', sealed: '.nuxt-sealed' }
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
@@ -10,8 +13,9 @@ export default defineNuxtConfig({
   telemetry: false,
   devtools: { enabled: false },
 
-  // 本地版和公开版的中间文件分开放，私密内容不会留在公开版的缓存里。
-  buildDir: scope === 'local' ? '.nuxt-local' : '.nuxt',
+  // 每个版本的中间文件分开放，需要解锁的内容不会留在公开版的缓存里。
+  buildDir: BUILD_DIR[scope],
+  runtimeConfig: { public: { hasLocked } },
 
   // 所有引用都写明来源，依赖方向才能被检查。
   imports: { autoImport: false },
@@ -29,8 +33,12 @@ export default defineNuxtConfig({
         { name: 'description', content: '记录我理解过的原理、踩过的坑和做过的技术决定，方便以后快速查到、直接复用。' },
       ],
       link: [{ rel: 'icon', type: 'image/svg+xml', href: `${process.env.NUXT_APP_BASE_URL ?? '/'}favicon.svg` }],
-      // 在页面画出来之前定好深浅色，避免闪一下。
-      script: [{ innerHTML: `try{var t=localStorage.getItem('theme')}catch(e){}if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme:dark)').matches))document.documentElement.classList.add('dark')` }],
+      script: [
+        // 在页面画出来之前定好深浅色，避免闪一下。
+        { innerHTML: `try{var t=localStorage.getItem('theme')}catch(e){}if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme:dark)').matches))document.documentElement.classList.add('dark')` },
+        // 记住过密钥，就等列表补全再显示，见 app/plugins/services.ts。
+        ...(hasLocked ? [{ innerHTML: `try{if(localStorage.getItem('notes-key'))document.documentElement.classList.add('unlocking')}catch(e){}` }] : []),
+      ],
     },
   },
 
@@ -60,19 +68,16 @@ export default defineNuxtConfig({
 
   nitro: {
     output: { dir: outputDir(scope) },
-    prerender: { crawlLinks: true, failOnError: true },
+    prerender: { crawlLinks: scope !== 'sealed', failOnError: true },
   },
 
   hooks: {
     'prerender:routes'({ routes }) {
-      routes.add('/')
-      routes.add('/notes')
-      routes.add('/data/catalog.json')
-      routes.add('/data/search.json')
-      for (const slug of Object.keys(readNotes(scope).index.notes)) {
-        routes.add(`/notes/${slug}`)
-        routes.add(`/data/notes/${slug}.json`)
-      }
+      const notes = Object.values(readNotes(scope).index.notes)
+      const wanted = scope === 'sealed' ? notes.filter(n => n.isPrivate) : notes
+      const pages = scope === 'sealed' ? [] : ['/', '/notes', ...wanted.map(n => `/notes/${n.slug}`)]
+      const data = ['/data/catalog.json', '/data/search.json', ...wanted.map(n => `/data/notes/${n.slug}.json`)]
+      for (const route of [...pages, ...data]) routes.add(route)
     },
   },
 })

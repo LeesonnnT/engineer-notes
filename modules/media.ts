@@ -1,15 +1,15 @@
 import { cpSync, globSync, mkdirSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { defineNuxtModule } from 'nuxt/kit'
-import { PRIVATE_PREFIX, ROOT, contentRoots, currentScope } from '../scripts/lib/scope.ts'
-
-const IMAGES = '**/*.{png,jpg,jpeg,gif,webp,avif,svg}'
+import { IMAGES, PRIVATE_PREFIX, ROOT, contentRoots, currentScope } from '../scripts/lib/scope.ts'
 
 /** 图片放在笔记旁边，这里把它们收集起来，以 /media/ 开头的地址提供给网页。 */
 export default defineNuxtModule({
   meta: { name: 'note-media' },
   setup(_, nuxt) {
     const scope = currentScope()
+    // 加密时直接从笔记文件夹里取图片。
+    if (scope === 'sealed') return
     const out = join(ROOT, '.data', `media-${scope}`)
     rmSync(out, { recursive: true, force: true })
     mkdirSync(out, { recursive: true })

@@ -18,6 +18,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # 在仓库的 Secrets 里设置了密钥，才会放上需要解锁的笔记。用 pnpm keys 设置。
+      HAS_KEY: ${{ secrets.NOTES_KEY != '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -32,8 +35,18 @@ jobs:
       # 网址前缀由 GitHub 告诉我们，以后绑定自己的域名也不用改这里。
       - id: pages
         uses: actions/configure-pages@v6
+      # 放在安装依赖和测试之后，那些步骤都碰不到需要解锁的笔记。
+      - name: 取出需要解锁的笔记
+        if: env.HAS_KEY == 'true'
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository }}-locked
+          ssh-key: ${{ secrets.LOCKED_NOTES_READ_KEY }}
+          path: content-private
+          persist-credentials: false
       - run: pnpm build:public
         env:
+          NOTES_KEY: ${{ secrets.NOTES_KEY }}
           NUXT_APP_BASE_URL: ${{ steps.pages.outputs.base_path }}/
       - uses: actions/upload-pages-artifact@v5
         with:

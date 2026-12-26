@@ -44,6 +44,22 @@ describe('搜索', () => {
     await search.search('二进制')
     expect(fetchJson).toHaveBeenCalledTimes(2)
   })
+
+  it('提前准备过，搜索时不再下载；准备失败不报错，搜索时重来', async () => {
+    const fetchJson = serve(documents)
+    const search = createSearch(fetchJson)
+    search.prepare()
+    search.prepare()
+    expect(await search.search('git')).toEqual(['stash'])
+    expect(fetchJson).toHaveBeenCalledTimes(1)
+
+    const broken = serve(documents)
+    broken.mockRejectedValueOnce(new Error('断网'))
+    const later = createSearch(broken)
+    later.prepare()
+    await new Promise(done => setTimeout(done))
+    expect(await later.search('git')).toEqual(['stash'])
+  })
 })
 
 describe('知识索引', () => {

@@ -70,6 +70,11 @@
   }
 }
 
+/* 正在用记住的密钥解锁，列表补全后一次显示。等太久就先显示公开的那些。 */
+[data-catalog] { transition: opacity .2s; }
+.unlocking [data-catalog] { opacity: 0; transition: none; animation: give-up 0s 4s forwards; }
+@keyframes give-up { to { opacity: 1; } }
+
 @utility thin-scroll {
   overflow-y: auto;
   /* 里面绝对定位的元素（如读屏文字）跟着一起滚动，不会把整页撑高 */

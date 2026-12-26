@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { NuxtPage } from '#components'
 import { navigateTo, useAsyncData, useRoute } from '#imports'
 import { groupsAround, topicOutline } from '~/core/queries'
+import LockButton from '~/features/lock/LockButton.vue'
 import DomainRail from '~/features/reader/DomainRail.vue'
 import ReaderShell from '~/features/reader/ReaderShell.vue'
 import NoteList from '~/features/reader/NoteList.vue'
@@ -13,7 +14,7 @@ import AppLink from '~/ui/AppLink.vue'
 import SearchField from '~/ui/SearchField.vue'
 import ThemeToggle from '~/ui/ThemeToggle.vue'
 
-const { catalog, search } = useServices()
+const { catalog, search, lock } = useServices()
 const route = useRoute()
 const { data } = await useAsyncData('catalog', () => catalog.load())
 const index = computed(() => data.value ?? { domains: [], notes: {} })
@@ -76,15 +77,16 @@ function openFirst() {
     <template #rail>
       <AppLink to="/" class="mb-5 px-3.5 text-lg font-semibold max-wide:hidden">工程师手记</AppLink>
       <DomainRail :domains="index.domains" :active="searching ? '' : shown" @select="select" />
-      <div class="mt-auto flex items-center pt-2 text-mute">
+      <div class="mt-auto flex flex-wrap items-center pt-2 text-mute">
         <AppLink to="/notes" class="mr-auto flex h-11 items-center px-3.5 transition-colors hover:text-ink">最近更新</AppLink>
+        <LockButton v-if="lock" :lock="lock" />
         <ThemeToggle class="max-wide:hidden" />
       </div>
     </template>
 
     <template #list>
-      <SearchField v-model="query" placeholder="搜索全部笔记" class="mx-3 mt-4 shrink-0 rounded-xl bg-well" @submit="openFirst" />
-      <div :key="searching ? 'search' : shown" class="thin-scroll min-h-0 flex-1 px-3 pb-6">
+      <SearchField v-model="query" placeholder="搜索全部笔记" class="mx-3 mt-4 shrink-0 rounded-xl bg-well" @focus="search.prepare()" @submit="openFirst" />
+      <div :key="searching ? 'search' : shown" data-catalog class="thin-scroll min-h-0 flex-1 px-3 pb-6">
         <NoteList :title="searching ? '搜索结果' : domainOf(shown)?.name ?? ''" :groups="groups" :current="slug" :opened="opened" :empty="message" @toggle="toggle" />
       </div>
     </template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Component } from 'vue'
-import type { DiagramPort, NoteContent } from '../../core/ports.ts'
+import type { DiagramPort, ImagePort, NoteContent } from '../../core/ports.ts'
 import { relatedNotes, resolveNoteLink, resolvePath, seriesNotes, topicNames } from '../../core/queries.ts'
 import type { KnowledgeIndex, NoteCard } from '../../core/types.ts'
 import AppLink from '../../ui/AppLink.vue'
@@ -19,13 +19,13 @@ const props = defineProps<{
   renderer: Component
   /** 文章里能用的互动演示，键是 Markdown 里写的名字。 */
   demos: Record<string, Component>
-  mediaUrl: (path: string, isPrivate: boolean) => string
+  images: ImagePort
   diagrams: DiagramPort
 }>()
 
 provideNoteContext({
   linkTo: href => resolveNoteLink(props.index, props.note, href),
-  imageUrl: src => /^([a-z]+:|\/)/i.test(src) ? src : props.mediaUrl(resolvePath(props.note.path, src), props.note.isPrivate),
+  findImage: src => /^([a-z]+:|\/)/i.test(src) ? src : props.images.find(resolvePath(props.note.path, src), props.note.isPrivate),
   drawDiagram: (source, look) => props.diagrams.draw(source, look),
 })
 
@@ -41,7 +41,7 @@ const components = { ...bodyComponents, ...props.demos }
     <h1 class="mt-2 text-[clamp(1.875rem,4vw,2.5rem)] leading-[1.25] font-semibold tracking-[-.01em] text-pretty">{{ note.title }}</h1>
     <p class="mt-3 flex flex-wrap items-center gap-x-4 text-mute">
       <time v-if="note.date" :datetime="note.date">{{ note.date }}</time>
-      <span v-if="note.isPrivate" class="inline-flex items-center gap-1"><PrivateMark />私密，只在自己电脑上能看到</span>
+      <span v-if="note.isPrivate" class="inline-flex items-center gap-1"><PrivateMark />需要解锁，别人看不到</span>
     </p>
 
     <component :is="kindHeaders[note.kind]" v-if="kindHeaders[note.kind]" :fields="content.fields" />

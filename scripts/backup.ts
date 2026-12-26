@@ -4,7 +4,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path'
 import { readNotes } from './lib/read-notes.ts'
 import { ROOT } from './lib/scope.ts'
 
-const SKIP = ['node_modules', '.nuxt', '.nuxt-local', '.data', '.output', 'dist', 'site.old', 'site-public', 'site-public.old', '.env']
+const SKIP = ['node_modules', '.nuxt', '.nuxt-local', '.nuxt-sealed', '.data', '.output', 'dist', 'site.old', 'site-public', 'site-public.old', '.env']
 
 if (existsSync(join(ROOT, '.env'))) process.loadEnvFile(join(ROOT, '.env'))
 const destination = process.argv[2] ?? process.env.BACKUP_DIR
@@ -44,7 +44,7 @@ const missing = [
 if (missing.length) discard(`备份不完整，缺少：\n${missing.join('\n')}`)
 
 renameSync(partial, file)
-console.log(`备份好了：${file}\n${notes.length} 篇笔记，${(statSync(file).size / 1024 / 1024).toFixed(1)} MB。里面有私密笔记，不要公开分享。`)
+console.log(`备份好了：${file}\n${notes.length} 篇笔记，${(statSync(file).size / 1024 / 1024).toFixed(1)} MB。里面有需要解锁的笔记，而且没有加密，不要公开分享。`)
 
 function timestamp(): string {
   const now = new Date()

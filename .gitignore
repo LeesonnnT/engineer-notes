@@ -1,6 +1,7 @@
 node_modules
 .nuxt
 .nuxt-local
+.nuxt-sealed
 .output
 .data
 dist
@@ -12,5 +13,5 @@ dist
 *.log
 .DS_Store
 
-# 私密笔记在单独的私有仓库里，绝不能进入这个公开仓库
+# 需要解锁的笔记在单独的私有仓库里，绝不能进入这个公开仓库
 /content-private/

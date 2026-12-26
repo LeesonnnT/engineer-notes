@@ -1,6 +1,6 @@
 <script setup lang="ts">
 defineProps<{ placeholder: string }>()
-defineEmits<{ submit: [] }>()
+defineEmits<{ submit: [], focus: [] }>()
 const query = defineModel<string>({ required: true })
 </script>
 
@@ -17,6 +17,7 @@ const query = defineModel<string>({ required: true })
       :aria-label="placeholder"
       :placeholder="placeholder"
       class="min-w-0 flex-1 bg-transparent outline-none placeholder:text-mute max-wide:text-base"
+      @focus="$emit('focus')"
       @keydown.esc="query = ''"
       @keydown.enter="!$event.isComposing && $emit('submit')"
     >

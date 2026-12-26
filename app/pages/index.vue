@@ -5,13 +5,14 @@ import DomainChips from '~/features/home/DomainChips.vue'
 import DomainPanel from '~/features/home/DomainPanel.vue'
 import HomeStack from '~/features/home/HomeStack.vue'
 import NoteLinks from '~/features/home/NoteLinks.vue'
+import LockButton from '~/features/lock/LockButton.vue'
 import { useNoteSearch } from '~/features/search/useNoteSearch'
 import { useServices } from '~/services'
 import AppLink from '~/ui/AppLink.vue'
 import SearchField from '~/ui/SearchField.vue'
 import ThemeToggle from '~/ui/ThemeToggle.vue'
 
-const { catalog, search } = useServices()
+const { catalog, search, lock } = useServices()
 const { data } = await useAsyncData('catalog', () => catalog.load())
 const index = computed(() => data.value ?? { domains: [], notes: {} })
 
@@ -37,8 +38,9 @@ function openFirst() {
     <header class="mx-auto flex w-full max-w-[87.5rem] flex-wrap items-center gap-x-2 gap-y-1 px-[clamp(1.25rem,4.7vw,4rem)] py-3.5 text-[.9375rem] max-wide:py-1.5">
       <AppLink to="/" class="mr-auto text-[1.0625rem] font-semibold">工程师手记</AppLink>
       <AppLink to="/notes" class="flex h-11 items-center rounded-full px-4 transition-colors hover:bg-hover">最近更新</AppLink>
+      <LockButton v-if="lock" :lock="lock" />
       <ThemeToggle class="max-wide:-mr-3" />
-      <SearchField v-model="query" placeholder="搜索笔记" class="rounded-full bg-panel max-wide:w-full wide:ml-2 wide:w-64" @submit="openFirst" />
+      <SearchField v-model="query" placeholder="搜索笔记" class="rounded-full bg-panel max-wide:w-full wide:ml-2 wide:w-64" @focus="search.prepare()" @submit="openFirst" />
     </header>
 
     <!-- 窄屏时左栏的外框不参与布局，标题、立体图、领域按钮、笔记依次往下排 -->
@@ -48,7 +50,7 @@ function openFirst() {
           <h1 class="hero text-6xl leading-[1.12] font-semibold tracking-[-.02em]">从二进制<br class="max-wide:hidden">到 AI</h1>
           <p class="mt-3.5 text-[1.0625rem] text-mute max-wide:mt-1.5 max-wide:text-base">学过的东西，一层一层放好。</p>
         </div>
-        <div class="panel mt-9 min-h-[18.25rem] max-wide:order-3 max-wide:mt-5">
+        <div data-catalog class="panel mt-9 min-h-[18.25rem] max-wide:order-3 max-wide:mt-5">
           <section v-if="active" aria-live="polite">
             <h2 class="text-[1.375rem] font-semibold">搜索结果</h2>
             <NoteLinks :notes="results" :empty="message" />

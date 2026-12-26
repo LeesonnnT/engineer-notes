@@ -10,7 +10,8 @@ export function useNoteSearch(port: SearchPort, index: () => KnowledgeIndex) {
   const pending = ref(false)
   let latest = 0
 
-  watch(query, async (text) => {
+  // 解锁后索引换成完整的那份，正在搜的词要重新找一遍。
+  watch([query, index], async ([text]) => {
     const turn = ++latest
     if (!text.trim()) {
       slugs.value = []
@@ -36,8 +37,8 @@ export function useNoteSearch(port: SearchPort, index: () => KnowledgeIndex) {
   const results = computed(() => slugs.value.map(slug => index().notes[slug]).filter((n): n is NoteCard => !!n))
   const message = computed(() => {
     if (failed.value) return '搜索没有加载出来，刷新页面再试一次。'
-    if (!pending.value && !results.value.length) return '没有找到，换个短一点的词试试。'
-    return ''
+    if (pending.value) return '正在找'
+    return results.value.length ? '' : '没有找到，换个短一点的词试试。'
   })
 
   return { query, active, results, message }

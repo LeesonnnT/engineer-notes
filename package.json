@@ -11,6 +11,7 @@
     "build:public": "node scripts/build.ts public",
     "start": "node scripts/serve.mjs",
     "backup": "node scripts/backup.ts",
+    "keys": "node scripts/keys.ts",
     "test": "vitest run",
     "lint": "eslint .",
     "typecheck": "nuxt typecheck",
