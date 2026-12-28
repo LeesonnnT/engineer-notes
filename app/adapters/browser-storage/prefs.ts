@@ -2,7 +2,7 @@ import type { LayoutMode, PrefsPort, ReaderPrefs } from '../../core/ports.ts'
 import type { Memory } from './index.ts'
 
 const MODES = new Set<LayoutMode>(['full', 'rail', 'focus'])
-const DEFAULT_PREFS: ReaderPrefs = { mode: 'full' }
+const DEFAULT_PREFS: ReaderPrefs = { mode: 'full', outline: true }
 
 function normalize(raw: unknown): ReaderPrefs {
   if (!raw || typeof raw !== 'object') return { ...DEFAULT_PREFS }
@@ -12,7 +12,8 @@ function normalize(raw: unknown): ReaderPrefs {
   const mode = typeof candidate === 'string' && MODES.has(candidate as LayoutMode)
     ? (candidate as LayoutMode)
     : DEFAULT_PREFS.mode
-  return { mode }
+  const outline = typeof data.outline === 'boolean' ? data.outline : DEFAULT_PREFS.outline
+  return { mode, outline }
 }
 
 /** 在本机浏览器里记住桌面端阅读布局偏好。 */

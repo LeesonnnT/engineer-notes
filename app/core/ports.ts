@@ -168,6 +168,8 @@ export type LayoutMode = 'full' | 'rail' | 'focus'
 
 export interface ReaderPrefs {
   mode: LayoutMode
+  /** 宽屏下是否在正文右侧常驻显示本篇大纲，默认开启。 */
+  outline: boolean
 }
 
 /** 记住用户的阅读界面偏好，存在本机浏览器里，不参与多端同步。 */

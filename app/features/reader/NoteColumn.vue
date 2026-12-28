@@ -16,9 +16,8 @@ import { useCurrentSection } from './useCurrentSection.ts'
 import { useTucked } from './useTucked.ts'
 
 /**
- * 正文这一栏：上方固定的一条是返回按钮、这篇在目录里的位置和小节按钮，中间是文章。
- * 窄屏上这一条只放位置，另外两个在顶栏里；往下读时收起来，往回滑一点就出来。
- * 屏幕够宽时小节列表直接放在文章右边，没有小节也留着位置，换一篇时文章不会左右挪动。
+ * 正文这一栏：上方固定的一条是专注开关、返回按钮、面包屑路径和小节按钮，中间是文章。
+ * 屏幕够宽且未关闭大纲时，小节列表固定在文章右侧；手动隐藏或空间不足时无缝退化为顶栏浮窗。
  */
 const props = defineProps<{ slug: string, hash: string, sections: Section[], steps: Step[] }>()
 
@@ -26,6 +25,7 @@ const props = defineProps<{ slug: string, hash: string, sections: Section[], ste
 const sections = computed(() => props.sections.length > 2 ? props.sections : [])
 const trail = useTrail()
 const layout = useReaderLayout()
+const outlineVisible = computed(() => layout?.outline.value ?? true)
 const column = ref<HTMLElement>()
 const { current, go } = useCurrentSection(sections, column)
 const reading = computed(() => sections.value.find(s => s.id === current.value)?.title ?? '本篇小节')
@@ -68,7 +68,6 @@ function scrollToTop() {
 let leave: (() => void) | undefined
 let stopProgress: (() => void) | undefined
 let sideResize: ResizeObserver | undefined
-// 宽屏时滚动的是正文这一栏而不是整个窗口，带 # 的链接要自己滚过去。以前读到过哪，就以那里为准。
 onMounted(() => {
   if (props.hash) headingOf(props.hash)?.scrollIntoView()
   leave = trail.arrive(props.slug, column.value!)
@@ -90,9 +89,7 @@ onBeforeUnmount(() => {
   sideResize?.disconnect()
   cancelAnimationFrame(progressFrame)
 })
-// 直接打开带 # 的网址时，# 要等页面接管完才补上，挂载时还看不到。
 watch(() => props.hash, land)
-/** 第一次跳到这个小节才亮，后退回来的不亮。 */
 function land() {
   if (props.hash && history.state?.reading?.top === undefined) flash(headingOf(props.hash), 24)
 }
@@ -103,7 +100,7 @@ function pick(id: string) {
 </script>
 
 <template>
-  <div ref="column" class="column px-[clamp(1.25rem,4vw,3.5rem)] pb-16 wide:thin-scroll wide:h-full">
+  <div ref="column" class="column px-[clamp(1.25rem,3vw,2.75rem)] pb-16 wide:thin-scroll wide:h-full" :class="{ 'outline-off': !outlineVisible }">
     <div class="top" :class="[{ tucked }, layout?.mode.value === 'focus' ? 'wide:pr-28' : '']">
       <div class="sheet h-full">
         <div class="flex h-full items-center gap-2">
@@ -111,7 +108,11 @@ function pick(id: string) {
           <span v-if="layout" class="h-3.5 w-px shrink-0 bg-line/90 max-wide:hidden" aria-hidden="true" />
           <BackButton v-if="steps.length" :steps="steps" class="-ml-1 max-w-44 shrink-0 max-wide:hidden" @back="trail.back" />
           <slot name="path" />
-          <div v-if="sections.length" ref="menu" class="menu max-w-44 shrink-0 max-wide:hidden">
+          <div
+            v-if="sections.length"
+            ref="menu"
+            class="menu max-w-44 shrink-0 max-wide:hidden"
+          >
             <SectionButton class="ml-auto h-9 max-w-full px-3 text-mute hover:text-ink" :aria-label="reading === '本篇小节' ? reading : `本篇小节，正在看：${reading}`">{{ reading }}</SectionButton>
           </div>
         </div>
@@ -125,12 +126,33 @@ function pick(id: string) {
       <aside
         v-if="sections.length"
         ref="side"
-        class="side"
-        :class="{ 'fade-top': sideFade.top, 'fade-bottom': sideFade.bottom }"
+        class="side group/side"
+        :class="{
+          'fade-top': sideFade.top,
+          'fade-bottom': sideFade.bottom,
+          'in-focus': layout?.mode.value === 'focus',
+        }"
+        :inert="!outlineVisible || undefined"
         data-scrolls
         @scroll.passive="updateSideFade"
       >
-        <SectionList :sections="sections" :current="current" @go="pick" />
+        <div class="side-inner">
+          <div class="mb-2 flex items-center justify-between gap-2 pl-3.5 pr-1">
+            <span class="text-[.75rem] font-medium text-mute/75">本篇大纲</span>
+            <button
+              v-if="layout"
+              type="button"
+              class="grid size-6 place-items-center rounded-md text-mute/70 opacity-60 transition-[opacity,background-color,color,transform] duration-120 hover:bg-hover hover:text-ink hover:opacity-100 focus-visible:opacity-100 active:scale-95 group-hover/side:opacity-100"
+              aria-label="隐藏右侧大纲"
+              data-tip="隐藏右侧大纲"
+              data-tip-side="left"
+              @click="layout.toggleOutline()"
+            >
+              <AppIcon name="rail-expand" class="size-3.5" />
+            </button>
+          </div>
+          <SectionList :sections="sections" :current="current" @go="pick" />
+        </div>
       </aside>
     </div>
     <SectionPanel v-if="sections.length" ref="sectionPanel" :sections="sections" :current="current" :anchor="menu" @go="pick" />
@@ -194,9 +216,35 @@ function pick(id: string) {
 .to-top.visible { opacity: 1; pointer-events: auto; transform: none; }
 .to-top.visible:active { transform: scale(.93); }
 
-@container column (width >= 58rem) {
-  .sheet { display: grid; grid-template-columns: 45rem minmax(0, 14rem); column-gap: 2rem; justify-content: center; max-width: none; }
-  .menu { display: none; }
+/* 52rem 断点让 1440px 完整三栏自然容下右侧大纲；隐藏/展开时通过网格轨道与位移淡入淡出丝滑过渡。 */
+@container column (width >= 52rem) {
+  .sheet {
+    display: grid;
+    grid-template-columns: minmax(0, 44rem) 12.5rem;
+    column-gap: clamp(1.5rem, 2.5vw, 2.25rem);
+    justify-content: center;
+    max-width: none;
+    transition: grid-template-columns .26s var(--ease-snappy), column-gap .26s var(--ease-snappy);
+  }
+  .column.outline-off .sheet {
+    grid-template-columns: minmax(0, 45rem) 0rem;
+    column-gap: 0rem;
+  }
+
+  .menu {
+    overflow: hidden;
+    visibility: visible;
+    transition: opacity .18s ease-out, transform .22s var(--ease-snappy), max-width .24s var(--ease-snappy), visibility 0s;
+  }
+  .column:not(.outline-off) .menu {
+    max-width: 0;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(.375rem);
+    pointer-events: none;
+    transition: opacity .16s ease-out, transform .22s var(--ease-snappy), max-width .24s var(--ease-snappy), visibility 0s .24s;
+  }
+
   .side {
     display: block;
     position: sticky;
@@ -205,18 +253,32 @@ function pick(id: string) {
     align-self: start;
     max-height: calc(100dvh - 6.5rem);
     padding-bottom: 1.5rem;
+    overflow-x: hidden;
     overflow-y: auto;
     scrollbar-width: none;
+    transition: opacity .2s ease-out, transform .26s var(--ease-snappy);
   }
   .side::-webkit-scrollbar { display: none; }
-  .side.fade-bottom { mask-image: linear-gradient(to bottom, #000 calc(100% - 2.75rem), transparent); }
-  .side.fade-top { mask-image: linear-gradient(to bottom, transparent, #000 2rem); }
-  .side.fade-top.fade-bottom { mask-image: linear-gradient(to bottom, transparent, #000 2rem, #000 calc(100% - 2.75rem), transparent); }
+  /* 固定内宽，避免收起过渡动画过程中文字被挤压重排闪烁 */
+  .side-inner { width: 12.5rem; }
+
+  .column.outline-off .side {
+    opacity: 0;
+    transform: translateX(.75rem);
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .column:not(.outline-off) .side.in-focus { opacity: .36; }
+  .column:not(.outline-off) .side.in-focus:hover,
+  .column:not(.outline-off) .side.in-focus:focus-within { opacity: 1; }
+  .column:not(.outline-off) .side.fade-bottom { mask-image: linear-gradient(to bottom, #000 calc(100% - 2.75rem), transparent); }
+  .column:not(.outline-off) .side.fade-top { mask-image: linear-gradient(to bottom, transparent, #000 2rem); }
+  .column:not(.outline-off) .side.fade-top.fade-bottom { mask-image: linear-gradient(to bottom, transparent, #000 2rem, #000 calc(100% - 2.75rem), transparent); }
 }
 
 @media (width < 56rem) {
   .top { top: 3.5rem; margin: .625rem -1.25rem 0; padding: 0 1.25rem; transition: transform .24s var(--ease-settle), visibility 0s; }
-  /* 收到顶栏后面去。用键盘走到这里时照样放出来 */
   .top.tucked:not(:focus-within) { transform: translateY(-100%); visibility: hidden; transition-delay: 0s, .24s; }
   .to-top { right: 1rem; bottom: 1.25rem; width: 2.75rem; height: 2.75rem; }
 }

@@ -17,6 +17,7 @@ const props = defineProps<{
   later: LaterPort
   hasGaps: boolean
   mode: LayoutMode
+  outline: boolean
   fromSlash?: boolean
 }>()
 const emit = defineEmits<{
@@ -24,6 +25,7 @@ const emit = defineEmits<{
   openNote: [slug: string, hash?: string]
   navigate: [to: string]
   setMode: [mode: LayoutMode]
+  toggleOutline: []
   toggleTheme: []
 }>()
 
@@ -105,6 +107,12 @@ const actionItems = computed<PaletteItem[]>(() => {
       group: '视图与跳转',
       title: props.mode === 'rail' ? '展开完整领域栏' : '收拢左侧为图标窄轨（60px）',
       run: () => emit('setMode', props.mode === 'rail' ? 'full' : 'rail'),
+    },
+    {
+      id: 'act:outline',
+      group: '视图与跳转',
+      title: props.outline ? '隐藏右侧本篇大纲（退为顶栏浮窗）' : '在右侧常驻显示本篇大纲',
+      run: () => emit('toggleOutline'),
     },
     {
       id: 'act:theme',

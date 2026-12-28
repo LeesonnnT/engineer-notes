@@ -48,8 +48,9 @@ watch(note, (next) => {
 
 const accent = computed(() => domainOf(note.value?.home.domain ?? shown.value)?.color ?? 'var(--mute)')
 
-// 桌面端三态布局（full 完整三栏 / rail 60px 图标窄轨 / focus 纯专注）、专注模式浮层与全局命令面板
+// 桌面端三态布局（full 完整三栏 / rail 60px 图标窄轨 / focus 纯专注）、右侧大纲开关、专注浮层与全局命令面板
 const mode = ref<LayoutMode>('full')
+const outline = ref(true)
 const lastExpandedMode = ref<'full' | 'rail'>('full')
 const peeking = ref(false)
 const paletteOpen = ref(false)
@@ -76,6 +77,10 @@ function toggleFocus() {
 function toggleRail() {
   setMode(mode.value === 'rail' ? 'full' : 'rail')
 }
+function toggleOutline() {
+  outline.value = !outline.value
+  prefs.save({ outline: outline.value })
+}
 function toggleTheme() {
   const dark = document.documentElement.classList.toggle('dark')
   try { localStorage.setItem('theme', dark ? 'dark' : 'light') }
@@ -84,10 +89,12 @@ function toggleTheme() {
 
 provideReaderLayout({
   mode,
+  outline,
   peeking,
   setMode,
   toggleFocus,
   toggleRail,
+  toggleOutline,
   openPeek: () => { peeking.value = true },
   closePeek: () => { peeking.value = false },
   openPalette: () => openPalette(false),
@@ -188,6 +195,7 @@ onMounted(() => {
   wideQuery.addEventListener('change', syncWide)
   const saved = prefs.read()
   mode.value = saved.mode
+  outline.value = saved.outline
   if (saved.mode !== 'focus') lastExpandedMode.value = saved.mode
 })
 onBeforeUnmount(() => wideQuery?.removeEventListener('change', syncWide))
@@ -456,11 +464,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKey, { captu
         :later="later"
         :has-gaps="hasGaps"
         :mode="mode"
+        :outline="outline"
         :from-slash="paletteFromSlash"
         @close="paletteOpen = false"
         @open-note="(s, hash) => navigateTo(`/notes/${s}${hash ?? ''}`)"
         @navigate="to => navigateTo(to)"
         @set-mode="setMode"
+        @toggle-outline="toggleOutline"
         @toggle-theme="toggleTheme"
       />
     </Teleport>
