@@ -7,14 +7,14 @@ defineProps<{ needs: Need[] }>()
 </script>
 
 <template>
-  <nav class="mt-7 text-base leading-relaxed" aria-label="先要懂">
-    <h2 class="text-[.9375rem] text-mute">先要懂</h2>
-    <ul class="needs mt-1 -mx-3">
+  <nav class="mt-7 rounded-2xl border border-line bg-well/65 px-5 py-4 text-base leading-relaxed max-wide:px-4" aria-label="先要懂">
+    <h2 class="text-[.8125rem] font-medium text-mute">阅读前先要懂</h2>
+    <ul class="needs mt-1.5 -mx-2.5">
       <li v-for="need in needs" :key="need.name">
-        <component :is="need.note ? AppLink : 'div'" :to="need.note ? `/notes/${need.note}` : undefined" class="need rounded-[.5625rem] px-3 py-1.5 transition-colors" :class="{ 'hover:bg-hover': need.note }">
+        <component :is="need.note ? AppLink : 'div'" :to="need.note ? `/notes/${need.note}` : undefined" class="need rounded-[.5625rem] px-2.5 py-1.5 transition-colors" :class="{ 'hover:bg-hover': need.note }">
           <span class="font-medium" :class="{ linked: need.note }">{{ need.name }}</span>
-          <span class="why text-mute">{{ need.why }}</span>
-          <span v-if="!need.note" class="missing text-[.875rem] text-mute">还没有笔记</span>
+          <span class="why text-[.9375rem] text-mute">{{ need.why }}</span>
+          <span v-if="!need.note" class="missing rounded-full border border-line px-2 py-0.5 text-[.75rem] leading-none text-mute">待补</span>
         </component>
       </li>
     </ul>

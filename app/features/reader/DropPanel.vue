@@ -42,11 +42,15 @@ defineExpose({ hide: () => panel.value?.hidePopover() })
   color: var(--ink);
   box-shadow: 0 1rem 3rem rgb(10 14 31 / .16);
   opacity: 0;
-  transform: translateY(-.375rem);
-  transition: opacity .16s, transform .24s var(--ease-settle), overlay .24s allow-discrete, display .24s allow-discrete;
+  transform: translateY(-.25rem);
+  transition: opacity .12s ease-out, transform .16s var(--ease-snappy), overlay .16s allow-discrete, display .16s allow-discrete;
 }
 .panel:popover-open { opacity: 1; transform: none; }
-@starting-style { .panel:popover-open { opacity: 0; transform: translateY(-.375rem); } }
+:global(.dark) .panel {
+  border-color: color-mix(in srgb, var(--track) 65%, var(--line));
+  box-shadow: 0 1.25rem 3.5rem rgb(0 0 0 / .55);
+}
+@starting-style { .panel:popover-open { opacity: 0; transform: translateY(-.25rem); } }
 
 @media (width < 56rem) {
   .panel { inset: var(--top) .75rem auto; width: auto; }

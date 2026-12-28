@@ -37,7 +37,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 <style scoped>
 /* 和站外链接的箭头一样，只有内边距没有文字，所以总跟着最后一个字，不会自己掉到下一行。 */
-.heading .copy { position: relative; opacity: 0; background: none; transition: opacity .16s; }
+.heading .copy { position: relative; opacity: 0; background: none; transition: opacity .1s; }
 .copy::after {
   content: '';
   padding-right: 1.5rem;

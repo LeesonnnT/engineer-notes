@@ -46,6 +46,7 @@ provideNoteContext({
 })
 
 const placeOf = (note: NoteCard) => topicNames(props.index, note.home).join(' / ')
+const alsoPlaces = computed(() => props.note.also.map(ref => topicNames(props.index, ref).join(' / ')).filter(Boolean))
 const series = computed(() => seriesNotes(props.index, props.note))
 const basis = computed(() => basisOf(props.index, props.note.slug).map(({ note, why }) => ({ note, text: why })))
 const related = computed(() => relatedNotes(props.index, props.note).map(note => ({ note, text: note.summary })))
@@ -57,12 +58,16 @@ const components = { ...bodyComponents, ...props.demos }
 <template>
   <article ref="article" class="mx-auto max-w-[45rem]">
     <h1 class="text-[clamp(1.875rem,4vw,2.5rem)] leading-[1.25] font-semibold tracking-[-.01em] text-pretty">{{ note.title }}</h1>
-    <p class="mt-3 flex flex-wrap items-center gap-x-4 text-mute">
-      <time v-if="note.date" :datetime="note.date">{{ note.date }}</time>
+    <p class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[.9375rem] text-mute">
+      <time v-if="note.date" :datetime="note.date" class="tabular-nums">{{ note.date }}</time>
       <span v-if="note.isPrivate" class="inline-flex items-center gap-1"><PrivateMark />需要解锁，别人看不到</span>
+      <span v-if="alsoPlaces.length" class="text-[.875rem]">也属于 {{ alsoPlaces.join('、') }}</span>
       <OutsideLink v-if="note.source" :href="note.source" class="transition-colors hover:text-ink">原文</OutsideLink>
       <LaterButton :later="later" :slug="note.slug" :from="from[0] ?? null" class="-my-2 py-2" />
     </p>
+    <ul v-if="note.tags.length" class="mt-3 flex flex-wrap gap-1.5" aria-label="标签">
+      <li v-for="tag in note.tags" :key="tag" class="rounded-full bg-well px-2.5 py-0.5 text-[.8125rem] text-mute"># {{ tag }}</li>
+    </ul>
 
     <NeedList v-if="note.needs.length" :needs="note.needs" data-preview />
     <component :is="kindHeaders[note.kind]" v-if="kindHeaders[note.kind]" :fields="content.fields" />

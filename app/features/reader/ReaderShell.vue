@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { BAR_TOOLS } from './element-ids.ts'
 
 /**
@@ -21,12 +21,17 @@ async function hide() {
   await nextTick()
   opener.value?.focus({ preventScroll: true })
 }
-defineExpose({ hide })
+defineExpose({ show, hide })
 
 /** 点了目录里的任何链接就关上，点的是正在看的这篇也一样。 */
 function onDirectoryClick(event: MouseEvent) {
   if ((event.target as HTMLElement).closest('a')) hide()
 }
+
+// 窄屏打开抽屉时锁住底层页面滚动，避免滚动穿透。
+watch(open, (opened) => {
+  document.documentElement.style.overflow = opened ? 'hidden' : ''
+})
 
 // 打开目录后把窗口拉宽，要恢复成三栏，不能让正文继续点不动。
 let wide: MediaQueryList | undefined
@@ -35,12 +40,15 @@ onMounted(() => {
   wide = matchMedia('(min-width: 56rem)')
   wide.addEventListener('change', onWide)
 })
-onBeforeUnmount(() => wide?.removeEventListener('change', onWide))
+onBeforeUnmount(() => {
+  wide?.removeEventListener('change', onWide)
+  document.documentElement.style.overflow = ''
+})
 </script>
 
 <template>
   <div class="shell">
-    <header class="bar">
+    <header class="bar" :inert="open">
       <slot name="brand" />
       <div :id="BAR_TOOLS" class="ml-auto shrink-0" />
       <button ref="opener" type="button" class="flex h-11 shrink-0 items-center gap-2 rounded-full px-2.5 hover:bg-hover" :aria-expanded="open" aria-controls="directory" @click="show">
@@ -105,7 +113,8 @@ onBeforeUnmount(() => wide?.removeEventListener('change', onWide))
     background: var(--ground);
     visibility: hidden;
     transform: translateX(-100%);
-    transition: transform .32s var(--ease-settle), visibility 0s .32s;
+    will-change: transform;
+    transition: transform .22s var(--ease-snappy), visibility 0s .22s;
   }
   .directory.open { visibility: visible; transform: none; transition-delay: 0s; }
   .directory-head { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; padding: 0 .5rem 0 1.25rem; }

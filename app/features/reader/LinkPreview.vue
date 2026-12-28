@@ -8,8 +8,8 @@ import LaterButton from './LaterButton.vue'
 /** 鼠标停在指向别的笔记的链接上，先看一眼那篇讲什么，再决定点开，还是先记下来。手机没有悬停，点了直接打开。 */
 const props = defineProps<{ index: KnowledgeIndex, load: NoteContentPort['load'], later: LaterPort, from: string, within?: HTMLElement }>()
 
-const SHOW = 250
-const HIDE = 180
+const SHOW = 180
+const HIDE = 140
 const GAP = 8
 
 const card = ref<HTMLElement>()
@@ -114,6 +114,10 @@ onBeforeUnmount(hide)
   line-height: 1.5;
   box-shadow: 0 .75rem 2.25rem rgb(10 14 31 / .14);
 }
-.card:popover-open { animation: appear .16s ease-out; }
-@keyframes appear { from { opacity: 0; } }
+.card:popover-open { animation: appear .12s var(--ease-snappy); }
+:global(.dark) .card {
+  border-color: color-mix(in srgb, var(--track) 65%, var(--line));
+  box-shadow: 0 1rem 3rem rgb(0 0 0 / .52);
+}
+@keyframes appear { from { opacity: 0; transform: translateY(3px); } }
 </style>

@@ -57,7 +57,9 @@ function place(range: Range) {
   if (!first || !last || last.bottom < 0 || first.top > innerHeight) return hide()
   const above = first.top - height - (byTouch ? MENU : GAP)
   const below = last.bottom + (byTouch ? HANDLES : GAP)
-  const top = byTouch ? (below + height < innerHeight - GAP ? below : above) : (above > 56 ? above : below)
+  const headerBottom = props.within?.closest('.column')?.querySelector('.top')?.getBoundingClientRect().bottom ?? 56
+  const safeTop = Math.max(56, headerBottom + GAP)
+  const top = byTouch ? (below + height < innerHeight - GAP ? below : above) : (above > safeTop ? above : below)
   const line = top === above ? first : last
   const left = line.left + line.width / 2 - width / 2
   spot.value = { left: `${Math.max(GAP, Math.min(left, document.documentElement.clientWidth - width - GAP))}px`, top: `${top}px` }
@@ -130,8 +132,12 @@ onMounted(() => {
   user-select: none;
   box-shadow: 0 .5rem 1.5rem rgb(10 14 31 / .16);
 }
-.bar:popover-open { animation: appear .14s ease-out; }
-@keyframes appear { from { opacity: 0; } }
+.bar:popover-open { animation: appear .14s var(--ease-settle); }
+:global(.dark) .bar {
+  border-color: color-mix(in srgb, var(--track) 65%, var(--line));
+  box-shadow: 0 .75rem 2.25rem rgb(0 0 0 / .52);
+}
+@keyframes appear { from { opacity: 0; transform: translateY(3px); } }
 .item { @apply flex h-8 items-center gap-1.5 rounded-full px-3 whitespace-nowrap transition-colors hover:bg-hover max-wide:h-11; }
 
 .mark { fill: transparent; stroke: currentColor; transition: fill .2s; }

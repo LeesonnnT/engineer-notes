@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { NuxtPage } from '#components'
 import { navigateTo, useAsyncData, useRoute } from '#imports'
 import { groupsAround, knowledgeGaps, topicOutline } from '~/core/queries'
@@ -52,6 +52,11 @@ const groups = computed<NoteGroup[]>(() => {
   return (domain?.topics ?? []).map(t => ({ id: t.id, name: t.name, items: topicOutline(index.value, { domain: domain!.id, topic: t.id }) }))
 })
 
+const searchOrder = computed(() => searching.value ? groups.value.flatMap(g => g.items.map(i => i.note!)) : [])
+const highlighted = ref(0)
+watch(searchOrder, () => { highlighted.value = 0 })
+const highlightedSlug = computed(() => searching.value ? searchOrder.value[highlighted.value]?.slug : undefined)
+
 // 分组默认收起，打开一篇笔记时展开它所在的分组。换领域再回来，展开过的还在。
 const opened = ref(new Set<string>())
 watch(note, (next) => {
@@ -73,17 +78,40 @@ const lists = computed(() => [
   { to: '/notes', name: '最近更新', count: 0, unit: '' },
 ])
 const shell = ref<InstanceType<typeof ReaderShell>>()
+const searchField = ref<InstanceType<typeof SearchField>>()
 
 function select(id: string) {
   shown.value = id
   query.value = ''
 }
-function openFirst() {
-  const first = groups.value[0]?.items[0]?.note
-  if (!searching.value || !first) return
-  navigateTo(`/notes/${first.slug}`)
+function move(delta: -1 | 1) {
+  const total = searchOrder.value.length
+  if (!total) return
+  highlighted.value = (highlighted.value + delta + total) % total
+}
+function openHighlighted() {
+  const target = searchOrder.value[highlighted.value] ?? searchOrder.value[0]
+  if (!searching.value || !target) return
+  navigateTo(`/notes/${target.slug}`)
   shell.value?.hide()
 }
+
+async function onGlobalKey(event: KeyboardEvent) {
+  if (document.querySelector('dialog[open]')) return
+  const el = document.activeElement as HTMLElement | null
+  const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)
+  const isCmdK = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k'
+  const isSlash = event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey && !typing
+  if (!isCmdK && !isSlash) return
+  event.preventDefault()
+  if (matchMedia('(width < 56rem)').matches) {
+    await shell.value?.show()
+    await nextTick()
+  }
+  searchField.value?.focus(isSlash)
+}
+onMounted(() => window.addEventListener('keydown', onGlobalKey, { capture: true }))
+onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKey, { capture: true }))
 </script>
 
 <template>
@@ -96,11 +124,11 @@ function openFirst() {
 
     <template #rail>
       <!-- 窄屏平时在顶栏里；顶栏换成返回按钮时，从目录里也能回首页 -->
-      <AppLink to="/" class="mb-5 px-3.5 text-lg font-semibold" :class="{ 'max-wide:hidden': !steps.length }">工程师手记</AppLink>
+      <AppLink to="/" class="mb-5 px-3 text-lg font-semibold" :class="{ 'max-wide:hidden': !steps.length }">工程师手记</AppLink>
       <DomainRail :domains="index.domains" :active="searching ? '' : shown" @select="select" />
       <div class="mt-auto flex items-end justify-between pt-2 text-mute">
         <div>
-          <AppLink v-for="link in lists" :key="link.to" :to="link.to" class="flex h-9 items-center px-3.5 transition-colors hover:text-ink aria-[current]:text-ink max-wide:h-11" :current="route.path.replace(/\/$/, '') === link.to">{{ link.name }}<span v-if="link.count" class="ml-2 text-[.8125rem] tabular-nums" :aria-label="`${link.count} ${link.unit}`">{{ link.count }}</span></AppLink>
+          <AppLink v-for="link in lists" :key="link.to" :to="link.to" class="flex h-9 items-center px-3 transition-colors hover:text-ink aria-[current]:text-ink max-wide:h-11" :current="route.path.replace(/\/$/, '') === link.to">{{ link.name }}<span v-if="link.count" class="ml-2 text-[.8125rem] tabular-nums" :aria-label="`${link.count} ${link.unit}`">{{ link.count }}</span></AppLink>
         </div>
         <div class="flex">
           <LockButton v-if="lock" :lock="lock" />
@@ -110,9 +138,9 @@ function openFirst() {
     </template>
 
     <template #list>
-      <SearchField v-model="query" placeholder="搜索全部笔记" class="mx-3 mt-4 shrink-0 rounded-xl bg-well" @focus="search.prepare()" @submit="openFirst" />
+      <SearchField ref="searchField" v-model="query" placeholder="搜索全部笔记" shortcut="/" class="mx-3 mt-4 shrink-0 rounded-xl bg-well" @focus="search.prepare()" @move="move" @submit="openHighlighted" />
       <div :key="searching ? 'search' : shown" data-catalog class="thin-scroll min-h-0 flex-1 px-3 pb-6">
-        <NoteList :title="searching ? '搜索结果' : domainOf(shown)?.name ?? ''" :groups="groups" :current="slug" :opened="opened" :empty="message" @toggle="toggle" />
+        <NoteList :title="searching ? '搜索结果' : domainOf(shown)?.name ?? ''" :groups="groups" :current="slug" :opened="opened" :empty="message" :query="searching ? query : undefined" :highlighted="highlightedSlug" @toggle="toggle" />
       </div>
     </template>
 

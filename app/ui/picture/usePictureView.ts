@@ -169,7 +169,8 @@ export function usePictureView(picture: Size, first: Frame, onBlank: () => void)
 
   const canShrink = computed(() => frame.value.scale > limits.value.whole * 1.02)
   const canGrow = computed(() => frame.value.scale < limits.value.max * 0.98)
+  const reset = () => zoomTo(limits.value.whole, middle())
 
   onBeforeUnmount(() => cancelAnimationFrame(timer))
-  return { frame, dragging, canShrink, canGrow, open, close, resize, zoomBy, key, down, move, up, wheel }
+  return { frame, dragging, canShrink, canGrow, open, close, resize, zoomBy, reset, key, down, move, up, wheel }
 }

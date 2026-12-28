@@ -21,17 +21,45 @@
 
 .note-body ul { padding-left: 1.25rem; list-style: disc; }
 .note-body ol { padding-left: 1.5rem; list-style: decimal; }
+.note-body :is(ul, ol) :is(ul, ol) { margin-top: .375rem; }
 .note-body li { margin-top: .375rem; padding-left: .25rem; }
 .note-body li::marker { color: var(--mute); }
 
-.note-body blockquote { padding: 1rem 1.375rem; border-radius: 1rem; background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+.note-body blockquote {
+  padding: .9375rem 1.25rem;
+  border-left: 3px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: .375rem 1rem 1rem .375rem;
+  background: color-mix(in srgb, var(--accent) 8%, var(--panel));
+}
+.dark .note-body blockquote { background: color-mix(in srgb, var(--accent) 12%, var(--well)); }
 .note-body blockquote > :first-child { margin-top: 0; }
 
-.note-body :not(pre) > code { padding: .125em .375em; border-radius: .375rem; background: var(--well); font: .9em var(--font-mono); }
+.note-body :not(pre) > code { padding: .125em .375em; border-radius: .375rem; background: var(--well); font: .88em var(--font-mono); }
+.note-body a code { background: color-mix(in srgb, var(--accent) 12%, var(--well)); }
 
-.note-body table { display: block; width: 100%; margin-top: 1.25rem; overflow-x: auto; border-collapse: collapse; font-size: 1rem; line-height: 1.6; }
-.note-body :is(th, td) { padding: .625rem 1.5rem .625rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-.note-body th { color: var(--mute); font-weight: 400; white-space: nowrap; }
+.note-body kbd {
+  display: inline-block;
+  padding: .08em .45em;
+  border: 1px solid var(--line);
+  border-radius: .375rem;
+  background: var(--well);
+  box-shadow: 0 1px 0 var(--track);
+  font: .82em/1.45 var(--font-mono);
+  vertical-align: .05em;
+}
+
+.note-body .table-wrap {
+  margin-top: 1.25rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--track) transparent;
+}
+.note-body table { width: 100%; border-collapse: collapse; font-size: 1rem; line-height: 1.6; }
+.note-body :is(th, td) { padding: .625rem 1.25rem .625rem .5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.note-body :is(th, td):first-child { padding-left: .25rem; }
+.note-body th { color: var(--mute); font-weight: 500; white-space: nowrap; }
+.note-body tbody tr { transition: background-color .15s; }
+.note-body tbody tr:hover { background: color-mix(in srgb, var(--hover) 55%, transparent); }
 
 .note-body img { max-width: 100%; height: auto; margin-top: 1.25rem; border-radius: 1rem; }
 .note-body math[display='block'] { margin-top: 1.25rem; overflow-x: auto; overflow-y: hidden; }

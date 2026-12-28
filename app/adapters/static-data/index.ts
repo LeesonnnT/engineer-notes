@@ -16,7 +16,7 @@ export interface NoteLibrary {
 export function createLibrary(fetchJson: FetchJson, findImage: (path: string) => ReturnType<ImagePort['find']>, options?: { cache?: boolean }): NoteLibrary {
   return {
     catalog: createCatalog(fetchJson, options),
-    content: createNoteContent(fetchJson),
+    content: createNoteContent(fetchJson, options),
     search: createSearch(fetchJson),
     images: { find: (path, isPrivate) => findImage(`/media/${isPrivate ? 'private/' : ''}${path}`) },
   }
@@ -35,8 +35,19 @@ export function createCatalog(fetchJson: FetchJson, { cache = true } = {}): Cata
   }
 }
 
-export function createNoteContent(fetchJson: FetchJson): NoteContentPort {
-  return { load: note => fetchJson<NoteContent>(`/data/notes/${note.slug}.json`) }
+export function createNoteContent(fetchJson: FetchJson, { cache = true } = {}): NoteContentPort {
+  const loaded = new Map<string, Promise<NoteContent>>()
+  return {
+    load(note) {
+      if (cache && loaded.has(note.slug)) return loaded.get(note.slug)!
+      const pending = fetchJson<NoteContent>(`/data/notes/${note.slug}.json`)
+      if (cache) {
+        loaded.set(note.slug, pending)
+        pending.catch(() => loaded.delete(note.slug))
+      }
+      return pending
+    },
+  }
 }
 
 /** 第一次搜索时才下载索引，之后都在浏览器里算，断网也能用。 */

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { navigateTo, useAsyncData } from '#imports'
+import { topicNames } from '~/core/queries'
 import DomainChips from '~/features/home/DomainChips.vue'
 import DomainPanel from '~/features/home/DomainPanel.vue'
 import HomeStack from '~/features/home/HomeStack.vue'
@@ -20,6 +21,14 @@ const selected = ref(index.value.domains.find(d => d.place === 'layer')?.id ?? '
 const domain = computed(() => index.value.domains.find(d => d.id === selected.value))
 const { query, active, results, message } = useNoteSearch(search, () => index.value)
 
+const searchField = ref<InstanceType<typeof SearchField>>()
+const highlighted = ref(0)
+watch(results, () => { highlighted.value = 0 })
+
+const places = computed(() =>
+  Object.fromEntries(results.value.map(n => [n.slug, topicNames(index.value, n.home).join(' / ')])),
+)
+
 // 手机上搜索时收起标题和立体图，结果紧跟在搜索框下面，不用往下翻。
 const hiddenBySearch = computed(() => active.value ? 'max-wide:hidden' : '')
 
@@ -27,10 +36,32 @@ function select(id: string) {
   selected.value = id
   query.value = ''
 }
-function openFirst() {
-  const [first] = results.value
-  if (first) navigateTo(`/notes/${first.slug}`)
+function move(delta: -1 | 1) {
+  const total = results.value.length
+  if (!total) return
+  highlighted.value = (highlighted.value + delta + total) % total
 }
+function openHighlighted() {
+  const target = results.value[highlighted.value] ?? results.value[0]
+  if (target) navigateTo(`/notes/${target.slug}`)
+}
+
+function onGlobalKey(event: KeyboardEvent) {
+  if (document.querySelector('dialog[open]')) return
+  if (event.key === 'Escape' && active.value) {
+    query.value = ''
+    return
+  }
+  const el = document.activeElement as HTMLElement | null
+  const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)
+  const isCmdK = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k'
+  const isSlash = event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey && !typing
+  if (!isCmdK && !isSlash) return
+  event.preventDefault()
+  searchField.value?.focus(isSlash)
+}
+onMounted(() => window.addEventListener('keydown', onGlobalKey, { capture: true }))
+onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKey, { capture: true }))
 </script>
 
 <template>
@@ -41,7 +72,7 @@ function openFirst() {
       <AppLink to="/notes" class="flex h-11 items-center rounded-full px-4 transition-colors hover:bg-hover max-wide:px-2">最近更新</AppLink>
       <LockButton v-if="lock" :lock="lock" />
       <ThemeToggle class="max-wide:-mr-3" />
-      <SearchField v-model="query" placeholder="搜索笔记" class="rounded-full bg-panel max-wide:w-full wide:ml-2 wide:w-64" @focus="search.prepare()" @submit="openFirst" />
+      <SearchField ref="searchField" v-model="query" placeholder="搜索笔记" shortcut="/" class="rounded-full bg-panel max-wide:w-full wide:ml-2 wide:w-64" @focus="search.prepare()" @move="move" @submit="openHighlighted" />
     </header>
 
     <!-- 窄屏时左栏的外框不参与布局，标题、立体图、领域按钮、笔记依次往下排 -->
@@ -53,8 +84,11 @@ function openFirst() {
         </div>
         <div data-catalog class="panel mt-9 min-h-[18.25rem] max-wide:order-3 max-wide:mt-5">
           <section v-if="active" aria-live="polite">
-            <h2 class="text-[1.375rem] font-semibold">搜索结果</h2>
-            <NoteLinks :notes="results" :empty="message" />
+            <div class="flex items-baseline gap-2.5">
+              <h2 class="text-[1.375rem] font-semibold">搜索结果</h2>
+              <span v-if="results.length" class="text-[.8125rem] text-mute tabular-nums">{{ results.length }} 篇</span>
+            </div>
+            <NoteLinks :notes="results" :empty="message" :query="query" :active="highlighted" :places="places" expandable />
           </section>
           <DomainPanel v-else-if="domain" :domain="domain" :notes="index.notes" />
         </div>

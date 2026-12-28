@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+
 const props = defineProps<{ fields: Record<string, string> }>()
-const facts = [
+const facts = computed(() => [
   { name: '背景', text: props.fields.background },
   { name: '取舍', text: props.fields.tradeoff },
   { name: '结果', text: props.fields.result },
-]
+])
 </script>
 
 <template>

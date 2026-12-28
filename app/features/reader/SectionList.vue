@@ -46,5 +46,5 @@ defineExpose({ follow })
 <style scoped>
 .track, .mark { position: absolute; left: 0; width: 2px; border-radius: 1px; }
 .track { inset-block: 0; background: var(--line); }
-.mark { top: 0; background: var(--accent); transition: transform .3s var(--ease-settle), height .3s var(--ease-settle); }
+.mark { top: 0; background: var(--accent); will-change: transform, height; transition: transform .16s var(--ease-snappy), height .16s var(--ease-snappy); }
 </style>

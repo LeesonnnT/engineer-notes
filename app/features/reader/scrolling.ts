@@ -21,12 +21,19 @@ export function readingLine(column: HTMLElement): number {
 const bodyOf = (column: HTMLElement) => column.querySelector('.note-body')
 const blocksOf = (column: HTMLElement) => [...bodyOf(column)?.children ?? []] as HTMLElement[]
 
-/** 正文读了百分之几。看到正文最后一行就是 100，后面的相关笔记不算。 */
-function progressIn(column: HTMLElement): number {
+/** 正文读了多少（0 到 1 连续值，给实时进度条用）。看到正文最后一行就是 1。 */
+export function progressRatioIn(column: HTMLElement): number {
+  const body = bodyOf(column)
+  if (!body) return 0
   const scroller = scrollerOf(column)
   const bottom = scroller === column ? column.getBoundingClientRect().bottom : scroller.clientHeight
-  const end = scroller.scrollTop + bodyOf(column)!.getBoundingClientRect().bottom - bottom
-  return end > 0 ? Math.min(100, Math.round(100 * scroller.scrollTop / end)) : 100
+  const end = scroller.scrollTop + body.getBoundingClientRect().bottom - bottom
+  return end > 0 ? Math.min(1, Math.max(0, scroller.scrollTop / end)) : 1
+}
+
+/** 正文读了百分之几。看到正文最后一行就是 100，后面的相关笔记不算。 */
+export function progressIn(column: HTMLElement): number {
+  return Math.round(100 * progressRatioIn(column))
 }
 
 /** 现在读到哪了。还在开头就返回 null。 */

@@ -33,14 +33,20 @@ defineExpose({ close })
 .modal {
   width: min(26rem, 100vw - 2rem);
   margin: 16dvh auto auto;
+  border: 1px solid var(--line);
   border-radius: 1.125rem;
   background: var(--panel);
   color: var(--ink);
+  box-shadow: 0 1.25rem 3.5rem rgb(10 14 31 / .18);
   opacity: 0;
-  transform: translateY(-.5rem) scale(.98);
-  transition: opacity .2s, transform .3s var(--ease-settle);
+  transform: translateY(-.375rem) scale(.985);
+  transition: opacity .14s ease-out, transform .2s var(--ease-snappy);
 }
-.modal::backdrop { background: rgb(10 14 31 / .5); opacity: 0; transition: opacity .2s; }
+:global(.dark) .modal {
+  border-color: color-mix(in srgb, var(--track) 65%, var(--line));
+  box-shadow: 0 1.5rem 4rem rgb(0 0 0 / .6);
+}
+.modal::backdrop { background: rgb(10 14 31 / .5); opacity: 0; transition: opacity .14s; }
 .shown, .shown::backdrop { opacity: 1; }
 .shown { transform: none; }
 </style>

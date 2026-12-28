@@ -16,10 +16,11 @@ const at = computed(() => props.domains.findIndex(d => d.id === props.active))
       :key="domain.id"
       type="button"
       :aria-pressed="domain.id === active"
-      class="relative h-(--row) shrink-0 truncate rounded-[.625rem] px-3.5 transition-colors duration-200 not-aria-pressed:hover:bg-hover aria-pressed:text-on-ink"
+      class="relative flex h-(--row) shrink-0 items-center gap-2.5 rounded-[.625rem] px-3 transition-[background-color,color,transform] duration-100 active:scale-[.98] not-aria-pressed:hover:bg-hover aria-pressed:text-on-ink"
       @click="$emit('select', domain.id)"
     >
-      {{ domain.name }}
+      <i class="size-2 shrink-0 rounded-full" :style="{ background: domain.color ?? 'currentColor' }" aria-hidden="true" />
+      <span class="truncate">{{ domain.name }}</span>
     </button>
   </div>
 </template>
@@ -35,6 +36,7 @@ const at = computed(() => props.domains.findIndex(d => d.id === props.active))
   height: var(--row);
   border-radius: .625rem;
   background: var(--ink);
-  transition: transform .38s var(--ease-spring), opacity .2s;
+  will-change: transform;
+  transition: transform .22s var(--ease-snappy), opacity .12s;
 }
 </style>
