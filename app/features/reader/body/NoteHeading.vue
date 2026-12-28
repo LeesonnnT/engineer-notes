@@ -32,7 +32,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <component :is="tag" :id="id" class="heading"><slot /><a v-if="id" :href="`#${id}`" class="copy" :class="{ done: message }" title="复制这一节的链接" @click.exact.prevent="copy"><span class="sr-only">复制这一节的链接</span><span ref="bubble" class="message" :class="beside ? 'beside' : 'above'" role="status">{{ message }}</span></a></component>
+  <component :is="tag" :id="id" class="heading"><slot /><a v-if="id" :href="`#${id}`" class="copy" :class="{ done: message }" data-tip="复制本节链接" data-tip-side="top" @click.exact.prevent="copy"><span class="sr-only">复制这一节的链接</span><span ref="bubble" class="message" :class="beside ? 'beside' : 'above'" role="status">{{ message }}</span></a></component>
 </template>
 
 <style scoped>

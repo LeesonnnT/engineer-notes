@@ -3,8 +3,11 @@ import { computed, onMounted, ref } from 'vue'
 import { useAsyncData, useHead } from '#imports'
 import { knowledgeGaps, topicNames } from '~/core/queries'
 import type { Gap } from '~/core/queries'
+import LayoutToggle from '~/features/reader/LayoutToggle.vue'
 import { useServices } from '~/services'
+import AppIcon from '~/ui/AppIcon.vue'
 import AppLink from '~/ui/AppLink.vue'
+import FoldSection from '~/ui/FoldSection.vue'
 
 const { catalog, lock, wants } = useServices()
 const { data } = await useAsyncData('catalog', () => catalog.load())
@@ -50,8 +53,9 @@ const sourcesOf = ({ neededBy, seen }: Gap) => [
 </script>
 
 <template>
-  <div class="px-[clamp(1.25rem,4vw,3.5rem)] pt-11 pb-16 max-wide:pt-7 wide:thin-scroll wide:h-full">
+  <div class="px-[clamp(1.25rem,4vw,3.5rem)] pt-11 pb-16 max-wide:pt-7 wide:thin-scroll wide:h-full wide:pt-2.5">
     <div class="mx-auto max-w-[45rem]">
+      <div class="mb-2 -ml-2 hidden h-9 items-center wide:flex"><LayoutToggle /></div>
       <div class="flex items-baseline gap-3">
         <h1 class="text-[clamp(1.875rem,4vw,2.5rem)] leading-[1.25] font-semibold tracking-[-.01em]">待补知识</h1>
         <span v-if="(!lock || lock.isOpen) && listed.length" class="text-[.875rem] text-mute tabular-nums">{{ listed.filter(g => !g.known).length }} 条</span>
@@ -61,16 +65,16 @@ const sourcesOf = ({ neededBy, seen }: Gap) => [
         <p class="mt-2 text-mute">这些知识还没有笔记。写好同名的笔记，它就会从这里消失；弄明白了、不用单独写一篇的，点「懂了」。读文章时碰到不懂的词，选中它点「记为待补」也会收到这里。</p>
         <section v-for="group in sections" :key="group.name" class="mt-8">
           <h2 class="text-[.8125rem] text-mute">{{ group.name }}</h2>
-          <article v-for="gap in group.gaps" :key="gap.name" class="group mt-2 mb-5">
-            <div class="flex items-center gap-2">
+          <article v-for="gap in group.gaps" :key="gap.name" class="group mt-3 border-b border-line/65 pb-4 last:border-b-0 last:pb-0">
+            <div class="flex items-center gap-2.5">
               <h3 class="min-w-0 flex-1 text-[1.1875rem] font-semibold" :class="{ 'text-mute line-through': gap.known }">{{ gap.name }}</h3>
-              <span v-if="gap.reach" class="shrink-0 text-[.875rem] text-mute tabular-nums">后面 {{ gap.reach }} 篇靠它</span>
-              <button type="button" class="h-9 w-[4.5rem] shrink-0 rounded-full text-center text-[.875rem] text-mute transition-colors hover:bg-hover hover:text-ink max-wide:h-11" :class="{ '-mr-3': !group.removable || gap.known }" @click="gap.known ? wants.restore(gap.name) : settle(gap.name)">{{ gap.known ? '放回去' : '懂了' }}</button>
-              <button v-if="group.removable && !gap.known" type="button" aria-label="删除这条待补知识" title="删除" class="-mr-2 grid size-8 shrink-0 place-items-center rounded-full text-mute opacity-0 transition-opacity hover:bg-hover hover:text-ink group-hover:opacity-100 focus-visible:opacity-100 max-wide:size-10 max-wide:opacity-100" @click="remove(gap.name)">
-                <svg class="size-3.5" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" /></svg>
+              <span v-if="gap.reach" class="shrink-0 text-[.8125rem] text-mute tabular-nums">后面 {{ gap.reach }} 篇靠它</span>
+              <button type="button" class="h-8 min-w-[4rem] shrink-0 rounded-full border border-line bg-well/70 px-3.5 text-center text-[.8125rem] text-ink/85 transition-[background-color,color,border-color,transform] duration-100 hover:border-track hover:bg-hover hover:text-ink active:scale-[.97] max-wide:h-10" @click="gap.known ? wants.restore(gap.name) : settle(gap.name)">{{ gap.known ? '放回去' : '懂了' }}</button>
+              <button v-if="group.removable && !gap.known" type="button" aria-label="删除这条待补知识" data-tip="删除" data-tip-side="top" class="-mr-1 grid size-8 shrink-0 place-items-center rounded-full text-mute opacity-0 transition-[opacity,background-color,color,transform] duration-100 hover:bg-hover hover:text-ink active:scale-90 group-hover:opacity-100 focus-visible:opacity-100 max-wide:size-10 max-wide:opacity-100" @click="remove(gap.name)">
+                <AppIcon name="close" class="size-3.5" />
               </button>
             </div>
-            <ul class="-mx-3">
+            <ul class="mt-1 -mx-3">
               <li v-for="source in sourcesOf(gap)" :key="source.to">
                 <AppLink :to="source.to" class="block rounded-[.5625rem] px-3 py-2 transition-colors hover:bg-hover">
                   {{ source.title }}<span class="block text-[.9375rem] text-mute">{{ source.text }}</span>
@@ -79,16 +83,17 @@ const sourcesOf = ({ neededBy, seen }: Gap) => [
             </ul>
           </article>
         </section>
-        <p v-if="!sections.length && mounted" class="mt-8 text-mute">目前没有待补的知识。读文章时碰到不懂的词，选中它点「记为待补」，就会列在这里。</p>
-        <details v-if="known.length" class="mt-8">
-          <summary class="-mx-3 w-fit cursor-pointer rounded-[.5625rem] px-3 py-2 text-mute transition-colors hover:bg-hover hover:text-ink">已经懂了的 {{ known.length }} 条</summary>
-          <ul class="mt-1">
+        <div v-if="!sections.length && mounted" class="mt-8 rounded-2xl border border-line bg-well/50 px-5 py-4 text-mute">
+          目前没有待补的知识。读文章时碰到不懂的词，选中它点「记为待补」，就会列在这里。
+        </div>
+        <FoldSection v-if="known.length" class="mt-8 -mx-3" :label="`已经懂了的 ${known.length} 条`">
+          <ul class="mt-2 space-y-1.5 px-3">
             <li v-for="gap in known" :key="gap.name" class="flex items-center gap-3">
               <span class="min-w-0 flex-1">{{ gap.name }}</span>
-              <button type="button" class="-mr-3 h-9 w-[4.5rem] shrink-0 rounded-full text-center text-[.875rem] text-mute transition-colors hover:bg-hover hover:text-ink max-wide:h-11" @click="wants.restore(gap.name)">放回去</button>
+              <button type="button" class="h-8 min-w-[4rem] shrink-0 rounded-full border border-line bg-well/70 px-3.5 text-center text-[.8125rem] text-ink/85 transition-[background-color,color,border-color,transform] duration-100 hover:border-track hover:bg-hover hover:text-ink active:scale-[.97] max-wide:h-10" @click="wants.restore(gap.name)">放回去</button>
             </li>
           </ul>
-        </details>
+        </FoldSection>
       </template>
     </div>
   </div>

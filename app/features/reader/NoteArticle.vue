@@ -57,7 +57,7 @@ const components = { ...bodyComponents, ...props.demos }
 
 <template>
   <article ref="article" class="mx-auto max-w-[45rem]">
-    <h1 class="text-[clamp(1.875rem,4vw,2.5rem)] leading-[1.25] font-semibold tracking-[-.01em] text-pretty">{{ note.title }}</h1>
+    <h1 class="note-title text-[clamp(1.875rem,4vw,2.5rem)] leading-[1.25] font-semibold tracking-[-.01em] text-pretty">{{ note.title }}</h1>
     <p class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[.9375rem] text-mute">
       <time v-if="note.date" :datetime="note.date" class="tabular-nums">{{ note.date }}</time>
       <span v-if="note.isPrivate" class="inline-flex items-center gap-1"><PrivateMark />需要解锁，别人看不到</span>

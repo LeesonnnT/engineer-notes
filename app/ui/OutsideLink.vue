@@ -1,13 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-
 /** 会离开这个网站的链接：在新标签页打开，后面带一个小箭头，点之前就看得出来。 */
-const props = defineProps<{ href: string }>()
-const site = computed(() => /^https?:\/\/(?:www\.)?([^/?#]+)/i.exec(props.href)?.[1] ?? '')
+defineProps<{ href: string }>()
 </script>
 
 <template>
-  <a :href="href" target="_blank" rel="noopener" :title="`在新标签页打开 ${site}`"><slot /></a>
+  <a :href="href" target="_blank" rel="noopener"><slot /></a>
 </template>
 
 <style scoped>

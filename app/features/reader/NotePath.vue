@@ -13,8 +13,8 @@ const middle = computed<Folder>(() => ({ name: '中间几层', children: path.va
 </script>
 
 <template>
-  <nav class="path min-w-0 flex-1" aria-label="这篇在目录里的位置">
-    <ol class="-ml-2 flex items-center text-mute">
+  <nav class="path min-w-0 flex-1 overflow-hidden" aria-label="这篇在目录里的位置">
+    <ol class="-ml-2 flex min-w-0 items-center text-mute">
       <template v-for="(folder, i) in path" :key="i">
         <li v-if="i === 1 && middle.children.length" class="more shrink-0 items-center">
           <span class="slash">/</span><PathLevel :folder="middle" :path="[]" :note="note" :aria-label="middle.name">…</PathLevel>

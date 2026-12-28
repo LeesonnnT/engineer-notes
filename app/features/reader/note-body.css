@@ -1,4 +1,16 @@
-.note-body { margin-top: 1.75rem; font-size: 1.0625rem; line-height: 1.8; overflow-wrap: break-word; }
+.note-title {
+  text-spacing-trim: trim-start;
+  hanging-punctuation: first allow-end;
+}
+
+.note-body {
+  margin-top: 1.75rem;
+  font-size: 1.0625rem;
+  line-height: 1.8;
+  overflow-wrap: break-word;
+  text-spacing-trim: trim-start;
+  hanging-punctuation: first allow-end;
+}
 
 .note-body :is(p, ul, ol, blockquote) { margin-top: 1.125rem; }
 .note-body > :first-child { margin-top: 0; }
@@ -53,6 +65,22 @@
   overflow-x: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--track) transparent;
+  background-image:
+    linear-gradient(to right, var(--panel) 30%, transparent),
+    linear-gradient(to left, var(--panel) 30%, transparent),
+    radial-gradient(farthest-side at 0 50%, rgb(10 14 31 / .12), transparent),
+    radial-gradient(farthest-side at 100% 50%, rgb(10 14 31 / .12), transparent);
+  background-position: left center, right center, left center, right center;
+  background-repeat: no-repeat;
+  background-size: 2.25rem 100%, 2.25rem 100%, .875rem 100%, .875rem 100%;
+  background-attachment: local, local, scroll, scroll;
+}
+.dark .note-body .table-wrap {
+  background-image:
+    linear-gradient(to right, var(--panel) 30%, transparent),
+    linear-gradient(to left, var(--panel) 30%, transparent),
+    radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / .45), transparent),
+    radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / .45), transparent);
 }
 .note-body table { width: 100%; border-collapse: collapse; font-size: 1rem; line-height: 1.6; }
 .note-body :is(th, td) { padding: .625rem 1.25rem .625rem .5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }

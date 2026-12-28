@@ -19,8 +19,8 @@ function toggle() {
 </script>
 
 <template>
-  <p v-if="waiting || finished" class="mt-12 flex items-center justify-between gap-4 rounded-xl bg-well py-2 pr-2 pl-4">
+  <p v-if="waiting || finished" class="mt-12 flex items-center justify-between gap-4 rounded-xl border border-line/70 bg-well py-2 pr-2 pl-4">
     <span aria-live="polite">{{ waiting ? '这篇在「稍后再看」里' : '已经划掉' }}</span>
-    <button type="button" class="h-9 shrink-0 rounded-full px-4 transition-colors max-wide:h-11" :class="waiting ? 'bg-ink text-on-ink' : 'text-mute hover:bg-hover hover:text-ink'" @click="toggle">{{ waiting ? '看完了' : '放回去' }}</button>
+    <button type="button" class="h-9 shrink-0 rounded-full px-4 transition-[background-color,color,opacity,transform] duration-100 active:scale-[.97] max-wide:h-11" :class="waiting ? 'bg-ink text-on-ink hover:opacity-90' : 'text-mute hover:bg-hover hover:text-ink'" @click="toggle">{{ waiting ? '看完了' : '放回去' }}</button>
   </p>
 </template>

@@ -33,25 +33,28 @@ function press(event: MouseEvent) {
 </script>
 
 <template>
-  <figure class="figure">
+  <!-- Markdown 会把图片包在 <p> 里，这里用 span + display:block 避免 SSR 水合错位 -->
+  <span class="figure">
     <button ref="frame" type="button" class="picture" :class="{ waiting: !url, loading: !url && !failed }" :aria-label="failed ? '重新加载图片' : alt ? `放大图片：${alt}` : '放大图片'" @click="press">
       <img v-if="url" ref="picture" v-bind="$attrs" :src="url" :alt="alt ?? ''" :class="{ invisible: at }" loading="lazy">
       <template v-else-if="failed">图片没有加载出来，点这里再试一次</template>
       <span v-else class="sr-only">正在加载图片</span>
     </button>
-    <figcaption v-if="caption && url" class="caption">{{ caption }}</figcaption>
-  </figure>
+    <span v-if="caption && url" class="caption">{{ caption }}</span>
+  </span>
   <Teleport v-if="at && picture" to="body">
     <PictureViewer :picture="picture" :at="at" @close="at = undefined" />
   </Teleport>
 </template>
 
 <style scoped>
-.figure { margin-top: 1.25rem; }
+.figure { display: block; margin-top: 1.25rem; }
 .picture { display: block; width: fit-content; max-width: 100%; border-radius: 1rem; cursor: zoom-in; }
-.picture img { margin-top: 0; }
+.picture img { margin-top: 0; border: 1px solid color-mix(in srgb, var(--line) 65%, transparent); transition: filter .2s ease-out; }
+:global(.dark) .picture img { filter: brightness(.88) contrast(1.03); }
+:global(.dark) .picture:hover img { filter: brightness(.95) contrast(1.01); }
 .waiting { display: grid; place-items: center; width: 100%; min-height: 12rem; background: var(--well); color: var(--mute); font-size: .9375rem; cursor: default; }
 .loading { animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .65; } }
-.caption { margin-top: .5rem; color: var(--mute); font-size: .875rem; line-height: 1.5; }
+.caption { display: block; margin-top: .5rem; color: var(--mute); font-size: .875rem; line-height: 1.5; }
 </style>

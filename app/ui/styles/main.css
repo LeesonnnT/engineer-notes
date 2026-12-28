@@ -57,11 +57,19 @@
 
 @layer base {
   /* 全站用 rem，大屏只放大根字号，所有尺寸一起按比例变大。 */
-  html { font-size: 16px; }
+  html { font-size: 16px; scrollbar-width: thin; scrollbar-color: var(--track) transparent; }
   @media (min-width: 1800px) { html { font-size: 19px; } }
   @media (min-width: 2400px) { html { font-size: 25px; } }
 
-  body { background: var(--ground); color: var(--ink); font-family: var(--font-sans); line-height: 1.5; }
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    caret-color: var(--focus);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
   button, a { touch-action: manipulation; }
   button { cursor: pointer; text-align: left; }
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: .375rem; }
@@ -77,31 +85,54 @@
 .unlocking [data-catalog] { opacity: 0; transition: none; animation: give-up 0s 4s forwards; }
 @keyframes give-up { to { opacity: 1; } }
 
+/* 文章与阅读区切换：快速退场，柔和上浮入场。 */
+.page-swap-enter-active {
+  will-change: opacity, transform;
+  transition: opacity .24s var(--ease-snappy), transform .24s var(--ease-snappy);
+}
+.page-swap-leave-active {
+  will-change: opacity, transform;
+  transition: opacity .1s ease-in, transform .1s ease-in;
+}
+.page-swap-enter-from { opacity: 0; transform: translateY(.625rem); }
+.page-swap-leave-to { opacity: 0; transform: translateY(-.3125rem); }
+
+/* 侧栏领域列表与面包屑层级切换 */
+.list-swap-enter-active { transition: opacity .16s var(--ease-snappy), transform .16s var(--ease-snappy); }
+.list-swap-leave-active { transition: opacity .08s ease-in; }
+.list-swap-enter-from { opacity: 0; transform: translateY(.25rem); }
+.list-swap-leave-to { opacity: 0; }
+
 @utility thin-scroll {
   overflow-y: auto;
   /* 里面绝对定位的元素（如读屏文字）跟着一起滚动，不会把整页撑高 */
   position: relative;
+  scrollbar-gutter: stable;
   scrollbar-width: thin;
   scrollbar-color: var(--track) transparent;
 }
 
+html::-webkit-scrollbar,
 .thin-scroll::-webkit-scrollbar,
 .note-body pre::-webkit-scrollbar,
 .note-body .table-wrap::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
+html::-webkit-scrollbar-track,
 .thin-scroll::-webkit-scrollbar-track,
 .note-body pre::-webkit-scrollbar-track,
 .note-body .table-wrap::-webkit-scrollbar-track {
   background: transparent;
 }
+html::-webkit-scrollbar-thumb,
 .thin-scroll::-webkit-scrollbar-thumb,
 .note-body pre::-webkit-scrollbar-thumb,
 .note-body .table-wrap::-webkit-scrollbar-thumb {
   border-radius: 9999px;
   background: var(--track);
 }
+html::-webkit-scrollbar-thumb:hover,
 .thin-scroll::-webkit-scrollbar-thumb:hover,
 .note-body pre::-webkit-scrollbar-thumb:hover,
 .note-body .table-wrap::-webkit-scrollbar-thumb:hover {

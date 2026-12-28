@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, shallowRef, useId } from 'vue'
 import { notesIn } from '../../core/queries.ts'
 import type { Folder, NoteCard } from '../../core/types.ts'
+import AppIcon from '../../ui/AppIcon.vue'
 import AppLink from '../../ui/AppLink.vue'
 import PrivateMark from '../../ui/PrivateMark.vue'
 import DropPanel from './DropPanel.vue'
@@ -34,29 +35,31 @@ function onToggle(open: boolean) {
 <template>
   <button ref="button" type="button" :popovertarget="id" class="h-8 min-w-0 truncate rounded-lg px-2 transition-colors hover:bg-hover hover:text-ink max-wide:h-11" :class="{ 'bg-hover text-ink': isOpen }"><slot /></button>
   <DropPanel :id="id" ref="panel" :anchor="button" side="left" @open="entered = [folder]" @toggle="onToggle">
-    <div v-if="shown" ref="list" class="-mx-1.5 -my-1 text-ink">
-      <button v-if="entered.length > 1" type="button" class="row text-[.8125rem] text-mute" :aria-label="`${shown.name}，回到上一层`" @click="show(entered.slice(0, -1))">
-        <svg class="size-3.5 shrink-0" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.75 3.5 5.25 7l3.5 3.5" /></svg>{{ shown.name }}
-      </button>
-      <p v-else class="row text-[.8125rem] text-mute">{{ shown.name }}</p>
-      <ul>
-        <li v-if="shown.note">
-          <AppLink :to="`/notes/${shown.note.slug}`" :current="shown.note.slug === note.slug" class="row link" @click="panel?.hide()">
-            <span class="min-w-0 flex-1">{{ shown.note.title }}</span><PrivateMark v-if="shown.note.isPrivate" />
-          </AppLink>
-        </li>
-        <li v-for="child in shown.children" :key="child.note?.slug ?? child.name">
-          <button v-if="child.children.length" type="button" class="row link" :class="{ 'font-semibold': path.includes(child) }" @click="show([...entered, child])">
-            <span class="min-w-0 flex-1">{{ child.name }}</span>
-            <span class="shrink-0 text-[.8125rem] font-normal text-mute tabular-nums">{{ notesIn(child) }} 篇</span>
-            <svg class="size-3.5 shrink-0 text-mute" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.25 3.5 3.5 3.5-3.5 3.5" /></svg>
-          </button>
-          <AppLink v-else-if="child.note" :to="`/notes/${child.note.slug}`" :current="child.note.slug === note.slug" class="row link" @click="panel?.hide()">
-            <span class="min-w-0 flex-1">{{ child.name }}</span><PrivateMark v-if="child.note.isPrivate" />
-          </AppLink>
-        </li>
-      </ul>
-    </div>
+    <Transition name="list-swap" mode="out-in">
+      <div v-if="shown" :key="`${entered.length}:${shown.name}`" ref="list" class="-mx-1.5 -my-1 text-ink">
+        <button v-if="entered.length > 1" type="button" class="row text-[.8125rem] text-mute" :aria-label="`${shown.name}，回到上一层`" @click="show(entered.slice(0, -1))">
+          <AppIcon name="caret-left" class="size-3.5 shrink-0" />{{ shown.name }}
+        </button>
+        <p v-else class="row text-[.8125rem] text-mute">{{ shown.name }}</p>
+        <ul>
+          <li v-if="shown.note">
+            <AppLink :to="`/notes/${shown.note.slug}`" :current="shown.note.slug === note.slug" class="row link" @click="panel?.hide()">
+              <span class="min-w-0 flex-1">{{ shown.note.title }}</span><PrivateMark v-if="shown.note.isPrivate" />
+            </AppLink>
+          </li>
+          <li v-for="child in shown.children" :key="child.note?.slug ?? child.name">
+            <button v-if="child.children.length" type="button" class="row link" :class="{ 'font-semibold': path.includes(child) }" @click="show([...entered, child])">
+              <span class="min-w-0 flex-1">{{ child.name }}</span>
+              <span class="shrink-0 text-[.8125rem] font-normal text-mute tabular-nums">{{ notesIn(child) }} 篇</span>
+              <AppIcon name="caret-right" class="size-3.5 shrink-0 text-mute" />
+            </button>
+            <AppLink v-else-if="child.note" :to="`/notes/${child.note.slug}`" :current="child.note.slug === note.slug" class="row link" @click="panel?.hide()">
+              <span class="min-w-0 flex-1">{{ child.name }}</span><PrivateMark v-if="child.note.isPrivate" />
+            </AppLink>
+          </li>
+        </ul>
+      </div>
+    </Transition>
   </DropPanel>
 </template>
 

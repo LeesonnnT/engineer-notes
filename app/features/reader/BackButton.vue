@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, useId } from 'vue'
+import AppIcon from '../../ui/AppIcon.vue'
 import DropPanel from './DropPanel.vue'
 import type { Step } from './trail.ts'
 
@@ -19,13 +20,13 @@ function pick(count: number) {
 
 <template>
   <div ref="root" class="flex min-w-0 text-mute">
-    <button type="button" class="flex h-9 min-w-0 items-center gap-2 rounded-full pl-3 transition-colors hover:bg-hover hover:text-ink max-wide:h-11" :class="steps.length > 1 ? 'rounded-r-md pr-2 max-wide:pr-1' : 'pr-3'" :title="`回到 ${steps[0]!.title}`" @click="$emit('back', steps[0]!.count)">
-      <svg class="size-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8h-11M7 3.5L2.5 8L7 12.5" /></svg>
+    <button type="button" class="flex h-9 min-w-0 items-center gap-2 rounded-full pl-3 transition-colors hover:bg-hover hover:text-ink max-wide:h-11" :class="steps.length > 1 ? 'rounded-r-md pr-2 max-wide:pr-1' : 'pr-3'" @click="$emit('back', steps[0]!.count)">
+      <AppIcon name="arrow-left" class="size-[1.0625rem] shrink-0" />
       <span class="truncate"><span class="max-wide:sr-only">回到 </span>{{ steps[0]!.title }}</span>
     </button>
     <template v-if="steps.length > 1">
-      <button type="button" :popovertarget="id" class="grid h-9 w-8 shrink-0 place-items-center rounded-l-md rounded-r-full pr-1 transition-colors hover:bg-hover hover:text-ink max-wide:h-11 max-wide:w-10 max-wide:justify-items-start max-wide:pl-1.5" aria-label="一路看过来的笔记" title="一路看过来的笔记">
-        <svg class="size-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5L8 10.5L12 6.5" /></svg>
+      <button type="button" :popovertarget="id" class="grid h-9 w-8 shrink-0 place-items-center rounded-l-md rounded-r-full pr-1 transition-colors hover:bg-hover hover:text-ink max-wide:h-11 max-wide:w-10 max-wide:justify-items-start max-wide:pl-1.5" aria-label="一路看过来的笔记" data-tip="一路看过来的笔记" data-tip-side="bottom">
+        <AppIcon name="caret-down" class="size-3.5" />
       </button>
       <DropPanel :id="id" ref="panel" :anchor="root" side="left">
         <p class="px-2 text-[.8125rem] text-mute">退到哪一篇</p>

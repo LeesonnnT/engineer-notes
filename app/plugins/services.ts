@@ -1,5 +1,6 @@
 import { defineNuxtPlugin, refreshNuxtData, useRuntimeConfig } from '#imports'
 import { browserMemory } from '~/adapters/browser-storage'
+import { createPrefsStore } from '~/adapters/browser-storage/prefs'
 import { createReadingStore } from '~/adapters/browser-storage/readings'
 import { createGithubReadings } from '~/adapters/github-sync'
 import type { SyncAccess } from '~/adapters/github-sync'
@@ -24,6 +25,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     { cache: import.meta.server || !import.meta.dev },
   )
   const store = createReadingStore({ visits: browserMemory('notes-read'), later: browserMemory('notes-later'), wants: browserMemory('notes-wants') })
+  const prefs = createPrefsStore(browserMemory('notes-layout'))
   const sync = createSync(store, hasSync)
   const locked = hasLocked ? createLockedNotes(publicNotes, name => fetchBytes(url(`/locked/${name}.bin`)), browserMemory('notes-key')) : null
 
@@ -74,7 +76,7 @@ export default defineNuxtPlugin((nuxtApp) => {
   }
 
   const { catalog, content, search, images } = locked?.library ?? publicNotes
-  nuxtApp.vueApp.provide(servicesKey, { catalog, content, search, images, lock, readings: store.readings, later: store.later, wants: store.wants, sync, diagrams: mermaidDiagrams, NoteBody })
+  nuxtApp.vueApp.provide(servicesKey, { catalog, content, search, images, lock, readings: store.readings, later: store.later, wants: store.wants, prefs, sync, diagrams: mermaidDiagrams, NoteBody })
 })
 
 async function fetchBytes(url: string) {

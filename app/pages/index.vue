@@ -68,8 +68,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKey, { captu
   <div class="flex min-h-dvh flex-col overflow-x-clip">
     <header class="mx-auto flex w-full max-w-[87.5rem] flex-wrap items-center gap-x-2 gap-y-1 max-wide:gap-x-0 px-[clamp(1.25rem,4.7vw,4rem)] py-3.5 text-[.9375rem] max-wide:py-1.5">
       <AppLink to="/" class="mr-auto text-[1.0625rem] font-semibold">工程师手记</AppLink>
-      <AppLink to="/notes/recent" class="flex h-11 items-center rounded-full px-4 transition-colors hover:bg-hover max-wide:px-2">接着看</AppLink>
-      <AppLink to="/notes" class="flex h-11 items-center rounded-full px-4 transition-colors hover:bg-hover max-wide:px-2">最近更新</AppLink>
+      <AppLink to="/notes/recent" class="flex h-11 items-center rounded-full px-4 transition-[background-color,transform] duration-100 hover:bg-hover active:scale-[.97] max-wide:px-2">接着看</AppLink>
+      <AppLink to="/notes" class="flex h-11 items-center rounded-full px-4 transition-[background-color,transform] duration-100 hover:bg-hover active:scale-[.97] max-wide:px-2">最近更新</AppLink>
       <LockButton v-if="lock" :lock="lock" />
       <ThemeToggle class="max-wide:-mr-3" />
       <SearchField ref="searchField" v-model="query" placeholder="搜索笔记" shortcut="/" class="rounded-full bg-panel max-wide:w-full wide:ml-2 wide:w-64" @focus="search.prepare()" @move="move" @submit="openHighlighted" />

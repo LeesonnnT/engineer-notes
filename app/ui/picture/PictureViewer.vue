@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import AppIcon from '../AppIcon.vue'
 import type { Point } from './geometry.ts'
 import { usePictureView } from './usePictureView.ts'
 import type { Frame } from './usePictureView.ts'
@@ -76,22 +77,22 @@ function onKey(event: KeyboardEvent) {
 </script>
 
 <template>
-  <dialog ref="dialog" class="viewer" :class="{ shown }" :aria-label="caption ? `图片：${caption}` : svg ? '流程图' : '图片'" @cancel.prevent="close" @close="emit('close')" @keydown="onKey" @wheel.prevent="view.wheel">
+  <dialog ref="dialog" class="viewer" :class="{ shown }" aria-modal="true" :aria-label="caption ? `图片：${caption}` : svg ? '流程图' : '图片'" @cancel.prevent="close" @close="emit('close')" @keydown="onKey" @wheel.prevent="view.wheel">
     <div class="stage" :class="{ larger: canShrink, dragging }" @pointerdown="view.down" @pointermove="view.move" @pointerup="view.up" @pointercancel="view.up">
       <!-- eslint-disable-next-line vue/no-v-html -- 图在本机由 Mermaid 生成并清理 -->
       <div v-if="svg" class="media svg-media" :style="placed" v-html="svg.markup" />
       <img v-else-if="picture" class="media" :src="picture.currentSrc" :alt="picture.alt" :style="placed" decoding="sync" draggable="false">
     </div>
     <div class="tools">
-      <button type="button" aria-label="缩小" title="缩小（-）" :aria-disabled="!canShrink" @click="view.zoomBy(1 / 1.5)">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" /></svg>
+      <button type="button" aria-label="缩小" data-tip="缩小" data-tip-key="-" data-tip-side="bottom" :aria-disabled="!canShrink" @click="view.zoomBy(1 / 1.5)">
+        <AppIcon name="minus" />
       </button>
-      <button type="button" class="scale-btn" aria-label="适应屏幕" title="适应屏幕（0）" :aria-disabled="!canShrink" @click="view.reset()">{{ percent }}</button>
-      <button type="button" aria-label="放大" title="放大（+）" :aria-disabled="!canGrow" @click="view.zoomBy(1.5)">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10" /></svg>
+      <button type="button" class="scale-btn" aria-label="适应屏幕" data-tip="适应屏幕" data-tip-key="0" data-tip-side="bottom" :aria-disabled="!canShrink" @click="view.reset()">{{ percent }}</button>
+      <button type="button" aria-label="放大" data-tip="放大" data-tip-key="+" data-tip-side="bottom" :aria-disabled="!canGrow" @click="view.zoomBy(1.5)">
+        <AppIcon name="plus" />
       </button>
-      <button type="button" aria-label="关闭" title="关闭（Esc）" autofocus @click="close">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
+      <button type="button" aria-label="关闭" data-tip="关闭" data-tip-key="Esc" data-tip-side="bottom" autofocus @click="close">
+        <AppIcon name="close" />
       </button>
     </div>
     <p v-if="caption" class="caption">{{ caption }}</p>
@@ -114,13 +115,14 @@ function onKey(event: KeyboardEvent) {
 .stage.dragging, .stage.dragging .media { cursor: grabbing; }
 
 .tools { position: absolute; top: .75rem; right: .75rem; display: flex; align-items: center; border-radius: 9999px; background: var(--ink); color: var(--on-ink); }
-.tools button { display: grid; width: 2.75rem; height: 2.75rem; place-items: center; border-radius: 9999px; transition: background-color .2s; }
+.tools button { display: grid; width: 2.75rem; height: 2.75rem; place-items: center; border-radius: 9999px; transition: background-color .16s, transform .1s; }
 .tools .scale-btn { width: auto; min-width: 3.25rem; padding-inline: .5rem; font-size: .8125rem; font-variant-numeric: tabular-nums; }
 .tools button:hover { background: color-mix(in srgb, var(--on-ink) 18%, transparent); }
+.tools button:not([aria-disabled='true']):active { transform: scale(.93); }
 .tools button:focus-visible { outline-offset: -4px; outline-color: var(--on-ink); border-radius: 9999px; }
 .tools button[aria-disabled='true'] { cursor: default; background: none; }
 .tools button[aria-disabled='true'] svg, .tools .scale-btn[aria-disabled='true'] { opacity: .45; }
-.tools svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.tools svg { width: 1.0625rem; height: 1.0625rem; }
 
 .caption {
   position: absolute;

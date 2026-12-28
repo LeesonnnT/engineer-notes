@@ -4,6 +4,7 @@ import { nameKey, termFrom } from '../../core/needs.ts'
 import type { Section, WantPort } from '../../core/ports.ts'
 import { noteNamed } from '../../core/queries.ts'
 import type { KnowledgeIndex, NoteCard } from '../../core/types.ts'
+import AppIcon from '../../ui/AppIcon.vue'
 import AppLink from '../../ui/AppLink.vue'
 
 /** 选中正文里一个还不懂的词，旁边出现「记为待补」。已经有笔记的，换成打开那篇。 */
@@ -113,8 +114,8 @@ onMounted(() => {
 <template>
   <div ref="bar" popover="manual" class="bar bg-panel text-[.9375rem] dark:bg-well" :style="spot" @mousedown.prevent>
     <AppLink v-if="term?.note" :to="`/notes/${term.note.slug}`" class="item max-w-80"><span class="truncate">打开《{{ term.note.title }}》</span></AppLink>
-    <button v-else type="button" class="item" :aria-pressed="marked" :title="marked ? '在「待补知识」里。再点一次去掉' : '记到「待补知识」里，以后再学'" @click="toggle">
-      <svg class="mark size-4 shrink-0" :class="{ marked }" viewBox="0 0 16 16" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path :d="marked ? 'm5.5 8.25 1.75 1.75 3.25-3.75' : 'M8 5.25v5.5M5.25 8h5.5'" /></svg>{{ marked ? '已经记下' : '记为待补' }}
+    <button v-else type="button" class="item" :aria-pressed="marked" @click="toggle">
+      <AppIcon :name="marked ? 'check-circle' : 'plus-circle'" class="mark size-[1.125rem] shrink-0" :class="{ marked }" />{{ marked ? '已经记下' : '记为待补' }}
     </button>
   </div>
 </template>
@@ -140,7 +141,6 @@ onMounted(() => {
 @keyframes appear { from { opacity: 0; transform: translateY(3px); } }
 .item { @apply flex h-8 items-center gap-1.5 rounded-full px-3 whitespace-nowrap transition-colors hover:bg-hover max-wide:h-11; }
 
-.mark { fill: transparent; stroke: currentColor; transition: fill .2s; }
-.mark.marked circle { fill: var(--accent); stroke: var(--accent); }
-.mark.marked path { stroke: var(--panel); stroke-width: 1.75; }
+.mark { transition: color .2s; }
+.mark.marked { color: var(--accent); }
 </style>

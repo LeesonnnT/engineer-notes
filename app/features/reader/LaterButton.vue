@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import type { LaterPort } from '../../core/ports.ts'
+import AppIcon from '../../ui/AppIcon.vue'
 
 /** 现在没空细看的，先记下来。再点一次就去掉。from 是在哪篇里看到的，hash 是要看的那一节。 */
 const props = defineProps<{ later: LaterPort, slug: string, from: string | null, hash?: string }>()
@@ -17,12 +18,12 @@ function toggle() {
 </script>
 
 <template>
-  <button type="button" class="inline-flex items-center gap-1.5 transition-colors hover:text-ink aria-pressed:text-ink" :aria-pressed="added" :title="added ? '已经记下，在「接着看」里。再点一次去掉' : '记到「接着看」里，以后再看'" @click="toggle">
-    <svg class="mark size-4" :class="{ added }" viewBox="0 0 16 16" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 2.5h8v11l-4-3-4 3z" /></svg>稍后再看
+  <button type="button" class="inline-flex items-center gap-1.5 transition-[color,transform] duration-100 hover:text-ink active:scale-[.97] aria-pressed:font-medium aria-pressed:text-ink" :aria-pressed="added" @click="toggle">
+    <AppIcon :name="added ? 'bookmark-fill' : 'bookmark'" class="mark size-[1.0625rem] shrink-0" :class="{ added }" />{{ added ? '已在稍后再看' : '稍后再看' }}
   </button>
 </template>
 
 <style scoped>
-.mark { fill: transparent; stroke: currentColor; transition: fill .2s, stroke .2s, transform .35s var(--ease-spring); }
-.mark.added { fill: var(--accent); stroke: var(--accent); transform: translateY(1px); }
+.mark { transition: color .2s, transform .35s var(--ease-spring); }
+.mark.added { color: var(--accent); transform: translateY(1px); }
 </style>

@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Section } from '../../core/ports.ts'
+import AppIcon from '../../ui/AppIcon.vue'
 import BackButton from './BackButton.vue'
+import LayoutToggle from './LayoutToggle.vue'
 import SectionButton from './SectionButton.vue'
 import SectionList from './SectionList.vue'
 import SectionPanel from './SectionPanel.vue'
 import { flash, headingOf } from './flash.ts'
+import { useReaderLayout } from './layout.ts'
 import { onScrolled, progressRatioIn, scrollerOf } from './scrolling.ts'
 import { useTrail } from './trail.ts'
 import type { Step } from './trail.ts'
@@ -22,11 +25,24 @@ const props = defineProps<{ slug: string, hash: string, sections: Section[], ste
 /** 只有一两个小节的，一眼就看完了，不用列出来。 */
 const sections = computed(() => props.sections.length > 2 ? props.sections : [])
 const trail = useTrail()
+const layout = useReaderLayout()
 const column = ref<HTMLElement>()
 const { current, go } = useCurrentSection(sections, column)
 const reading = computed(() => sections.value.find(s => s.id === current.value)?.title ?? '本篇小节')
 const menu = ref<HTMLElement>()
+const side = ref<HTMLElement>()
+const sideFade = ref({ top: false, bottom: false })
+const sectionPanel = ref<InstanceType<typeof SectionPanel>>()
 const tucked = useTucked(column)
+
+function updateSideFade() {
+  const el = side.value
+  if (!el) return
+  sideFade.value = {
+    top: el.scrollTop > 6,
+    bottom: el.scrollTop + el.clientHeight < el.scrollHeight - 6,
+  }
+}
 
 const progressBar = ref<HTMLElement>()
 const showTop = ref(false)
@@ -51,17 +67,27 @@ function scrollToTop() {
 
 let leave: (() => void) | undefined
 let stopProgress: (() => void) | undefined
+let sideResize: ResizeObserver | undefined
 // 宽屏时滚动的是正文这一栏而不是整个窗口，带 # 的链接要自己滚过去。以前读到过哪，就以那里为准。
 onMounted(() => {
   if (props.hash) headingOf(props.hash)?.scrollIntoView()
   leave = trail.arrive(props.slug, column.value!)
   updateProgress()
-  stopProgress = onScrolled(column.value!, () => { progressFrame ||= requestAnimationFrame(updateProgress) })
+  updateSideFade()
+  if (side.value && typeof ResizeObserver !== 'undefined') {
+    sideResize = new ResizeObserver(updateSideFade)
+    sideResize.observe(side.value)
+  }
+  stopProgress = onScrolled(column.value!, () => {
+    sectionPanel.value?.hide()
+    progressFrame ||= requestAnimationFrame(updateProgress)
+  })
   land()
 })
 onBeforeUnmount(() => {
   leave?.()
   stopProgress?.()
+  sideResize?.disconnect()
   cancelAnimationFrame(progressFrame)
 })
 // 直接打开带 # 的网址时，# 要等页面接管完才补上，挂载时还看不到。
@@ -78,12 +104,14 @@ function pick(id: string) {
 
 <template>
   <div ref="column" class="column px-[clamp(1.25rem,4vw,3.5rem)] pb-16 wide:thin-scroll wide:h-full">
-    <div class="top" :class="{ tucked }">
+    <div class="top" :class="[{ tucked }, layout?.mode.value === 'focus' ? 'wide:pr-28' : '']">
       <div class="sheet h-full">
-        <div class="flex h-full items-center gap-3">
-          <BackButton v-if="steps.length" :steps="steps" class="-ml-3 max-w-60 shrink-0 max-wide:hidden" @back="trail.back" />
+        <div class="flex h-full items-center gap-2">
+          <LayoutToggle class="-ml-2" />
+          <span v-if="layout" class="h-3.5 w-px shrink-0 bg-line/90 max-wide:hidden" aria-hidden="true" />
+          <BackButton v-if="steps.length" :steps="steps" class="-ml-1 max-w-44 shrink-0 max-wide:hidden" @back="trail.back" />
           <slot name="path" />
-          <div v-if="sections.length" ref="menu" class="menu w-52 shrink-0 max-wide:hidden">
+          <div v-if="sections.length" ref="menu" class="menu max-w-44 shrink-0 max-wide:hidden">
             <SectionButton class="ml-auto h-9 max-w-full px-3 text-mute hover:text-ink" :aria-label="reading === '本篇小节' ? reading : `本篇小节，正在看：${reading}`">{{ reading }}</SectionButton>
           </div>
         </div>
@@ -92,23 +120,31 @@ function pick(id: string) {
         <div ref="progressBar" class="progress-bar" />
       </div>
     </div>
-    <div class="sheet body-fade pt-1 wide:pt-5">
+    <div class="sheet pt-1 wide:pt-5">
       <slot />
-      <aside v-if="sections.length" class="side thin-scroll" data-scrolls>
+      <aside
+        v-if="sections.length"
+        ref="side"
+        class="side"
+        :class="{ 'fade-top': sideFade.top, 'fade-bottom': sideFade.bottom }"
+        data-scrolls
+        @scroll.passive="updateSideFade"
+      >
         <SectionList :sections="sections" :current="current" @go="pick" />
       </aside>
     </div>
-    <SectionPanel v-if="sections.length" :sections="sections" :current="current" :anchor="menu" @go="pick" />
+    <SectionPanel v-if="sections.length" ref="sectionPanel" :sections="sections" :current="current" :anchor="menu" @go="pick" />
     <button
       type="button"
       class="to-top"
       :class="{ visible: showTop }"
       :tabindex="showTop ? 0 : -1"
       aria-label="回到顶部"
-      title="回到顶部"
+      data-tip="回到顶部"
+      data-tip-side="left"
       @click="scrollToTop"
     >
-      <svg class="size-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3.5M3.5 7.5 8 3l4.5 4.5" /></svg>
+      <AppIcon name="arrow-up" class="size-[1.0625rem]" />
     </button>
   </div>
 </template>
@@ -117,8 +153,6 @@ function pick(id: string) {
 .column { container: column / inline-size; }
 .sheet { max-width: 45rem; margin-inline: auto; }
 .side { display: none; }
-.body-fade { animation: note-in .12s var(--ease-snappy); }
-@keyframes note-in { from { opacity: 0; transform: translateY(2px); } }
 
 .top { position: sticky; top: 0; z-index: 1; height: 2.75rem; background: var(--panel); }
 /* 正文从下面滑过去时慢慢淡掉，不会被一条边切断 */
@@ -163,7 +197,21 @@ function pick(id: string) {
 @container column (width >= 58rem) {
   .sheet { display: grid; grid-template-columns: 45rem minmax(0, 14rem); column-gap: 2rem; justify-content: center; max-width: none; }
   .menu { display: none; }
-  .side { display: block; position: sticky; top: 3.5rem; align-self: start; max-height: calc(100dvh - 6rem); }
+  .side {
+    display: block;
+    position: sticky;
+    /* 与顶栏 2.75rem + 正文区 wide:pt-5 (1.25rem) 对齐，开始滚动时大纲不会先往上窜一截 */
+    top: 4rem;
+    align-self: start;
+    max-height: calc(100dvh - 6.5rem);
+    padding-bottom: 1.5rem;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .side::-webkit-scrollbar { display: none; }
+  .side.fade-bottom { mask-image: linear-gradient(to bottom, #000 calc(100% - 2.75rem), transparent); }
+  .side.fade-top { mask-image: linear-gradient(to bottom, transparent, #000 2rem); }
+  .side.fade-top.fade-bottom { mask-image: linear-gradient(to bottom, transparent, #000 2rem, #000 calc(100% - 2.75rem), transparent); }
 }
 
 @media (width < 56rem) {

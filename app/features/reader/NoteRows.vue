@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { NoteCard } from '../../core/types.ts'
 import AppLink from '../../ui/AppLink.vue'
+import FoldSection from '../../ui/FoldSection.vue'
 import PrivateMark from '../../ui/PrivateMark.vue'
 
 /** 文章后面的一组笔记，每行是标题和一句说明。太多时先列前几篇。 */
@@ -16,16 +17,25 @@ const parts = computed(() => {
 <template>
   <nav v-if="rows.length" class="mt-10" :aria-label="title">
     <h2 class="text-lg font-semibold">{{ title }}</h2>
-    <component :is="i ? 'details' : 'div'" v-for="(part, i) in parts" :key="i" class="-mx-3">
-      <summary v-if="i" class="w-fit cursor-pointer rounded-[.5625rem] px-3 py-2 text-mute transition-colors hover:bg-hover hover:text-ink">还有 {{ part.length }} 篇</summary>
-      <ul :class="{ 'mt-2': !i }">
-        <li v-for="{ note, text } in part" :key="note.slug">
+    <div class="-mx-3">
+      <ul class="mt-2">
+        <li v-for="{ note, text } in parts[0]" :key="note.slug">
           <AppLink :to="`/notes/${note.slug}`" class="block rounded-[.5625rem] px-3 py-2 transition-colors hover:bg-hover">
             <span class="flex items-center gap-2">{{ note.title }}<PrivateMark v-if="note.isPrivate" /></span>
             <span class="block text-[.9375rem] text-mute">{{ text }}</span>
           </AppLink>
         </li>
       </ul>
-    </component>
+      <FoldSection v-if="parts[1]" :label="`还有 ${parts[1].length} 篇`">
+        <ul>
+          <li v-for="{ note, text } in parts[1]" :key="note.slug">
+            <AppLink :to="`/notes/${note.slug}`" class="block rounded-[.5625rem] px-3 py-2 transition-colors hover:bg-hover">
+              <span class="flex items-center gap-2">{{ note.title }}<PrivateMark v-if="note.isPrivate" /></span>
+              <span class="block text-[.9375rem] text-mute">{{ text }}</span>
+            </AppLink>
+          </li>
+        </ul>
+      </FoldSection>
+    </div>
   </nav>
 </template>

@@ -4,9 +4,12 @@ import { useAsyncData, useHead } from '#imports'
 import type { Later, SyncState, Visit } from '~/core/ports'
 import { topicNames } from '~/core/queries'
 import { isFinished } from '~/core/readings'
+import LayoutToggle from '~/features/reader/LayoutToggle.vue'
 import { useTrail } from '~/features/reader/trail'
 import { useServices } from '~/services'
+import AppIcon from '~/ui/AppIcon.vue'
 import AppLink from '~/ui/AppLink.vue'
+import FoldSection from '~/ui/FoldSection.vue'
 import PrivateMark from '~/ui/PrivateMark.vue'
 
 const { catalog, lock, readings, later, sync } = useServices()
@@ -68,6 +71,7 @@ const groups = computed(() => {
 })
 const progressOf = (visit?: Visit) => !visit ? '' : isFinished(visit) ? '读完了' : visit.place ? `读到 ${Math.max(1, visit.progress)}%` : ''
 const barOf = (visit?: Visit) => visit?.place && !isFinished(visit) ? Math.max(2, Math.min(100, visit.progress)) : 0
+const domainColors = computed(() => Object.fromEntries((data.value?.domains ?? []).map(d => [d.id, d.color ?? 'var(--ink)'])))
 function dayOf({ at }: Visit): string {
   const daysAgo = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 86_400_000)
   return ['今天', '昨天'][daysAgo] ?? new Date(at).toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' })
@@ -75,8 +79,9 @@ function dayOf({ at }: Visit): string {
 </script>
 
 <template>
-  <div class="px-[clamp(1.25rem,4vw,3.5rem)] pt-11 pb-16 max-wide:pt-7 wide:thin-scroll wide:h-full">
+  <div class="px-[clamp(1.25rem,4vw,3.5rem)] pt-11 pb-16 max-wide:pt-7 wide:thin-scroll wide:h-full wide:pt-2.5">
     <div class="mx-auto max-w-[45rem]">
+      <div class="mb-2 -ml-2 hidden h-9 items-center wide:flex"><LayoutToggle /></div>
       <h1 class="text-[clamp(1.875rem,4vw,2.5rem)] leading-[1.25] font-semibold tracking-[-.01em]">接着看</h1>
       <p data-catalog class="mt-2 flex items-center gap-2 text-mute">
         <span class="size-2 shrink-0 rounded-full" :class="syncDot" aria-hidden="true" />
@@ -93,38 +98,65 @@ function dayOf({ at }: Visit): string {
                   <span class="min-w-0 truncate">{{ from ? `在《${from}》里看到` : topicNames(data!, note.home).join(' / ') }}</span>
                   <span v-if="visit?.place" class="shrink-0 tabular-nums">{{ progressOf(visit) }}</span>
                 </span>
-                <span v-if="barOf(visit) && !item.done" class="mt-2 block h-[2.5px] max-w-44 overflow-hidden rounded-full bg-line" aria-hidden="true">
-                  <span class="block h-full rounded-full bg-ink/60" :style="{ width: `${barOf(visit)}%` }" />
+                <span v-if="barOf(visit) && !item.done" class="mt-2 block h-[3px] max-w-44 overflow-hidden rounded-full bg-line" aria-hidden="true">
+                  <span class="block h-full rounded-full" :style="{ width: `${barOf(visit)}%`, background: domainColors[note.home.domain] }" />
                 </span>
               </AppLink>
-              <div class="absolute inset-y-0 right-1.5 flex items-center gap-0.5">
-                <button type="button" class="h-9 rounded-full px-3 text-[.875rem] text-mute transition-colors hover:bg-track hover:text-ink max-wide:h-11" @click="item.done ? later.restore(note.slug) : later.finish(note.slug)">{{ item.done ? '放回去' : '看完了' }}</button>
-                <button v-if="!item.done" type="button" aria-label="从稍后再看移除" title="移除" class="grid size-8 place-items-center rounded-full text-mute opacity-0 transition-opacity hover:bg-track hover:text-ink group-hover:opacity-100 focus-visible:opacity-100 max-wide:size-10 max-wide:opacity-100" @click="drop(note.slug)">
-                  <svg class="size-3.5" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" /></svg>
+              <div class="absolute inset-y-0 right-1.5 flex items-center gap-1">
+                <button type="button" class="h-8 rounded-full border border-line bg-well/70 px-3 text-[.8125rem] text-ink/85 transition-[background-color,color,border-color,transform] duration-100 hover:border-track hover:bg-hover hover:text-ink active:scale-[.97] max-wide:h-10" @click="item.done ? later.restore(note.slug) : later.finish(note.slug)">{{ item.done ? '放回去' : '看完了' }}</button>
+                <button v-if="!item.done" type="button" aria-label="从稍后再看移除" data-tip="移除" data-tip-side="top" class="grid size-8 place-items-center rounded-full text-mute opacity-0 transition-[opacity,background-color,color,transform] duration-100 hover:bg-track hover:text-ink active:scale-90 group-hover:opacity-100 focus-visible:opacity-100 max-wide:size-10 max-wide:opacity-100" @click="drop(note.slug)">
+                  <AppIcon name="close" class="size-3.5" />
                 </button>
               </div>
             </li>
           </ul>
-          <p v-else-if="mounted" class="mt-2">碰到一时没空看的，点文章标题下面或链接预览里的「稍后再看」，就会列在这里。</p>
-        </section>
-        <component :is="group.folded ? 'details' : 'section'" v-for="group in groups" :key="group.name" class="mt-7">
-          <component :is="group.folded ? 'summary' : 'h2'" class="text-mute" :class="group.folded ? '-mx-3 w-fit cursor-pointer rounded-[.5625rem] px-3 py-2 transition-colors hover:bg-hover hover:text-ink' : 'text-[.8125rem]'">{{ group.folded ? `${group.name} ${group.items.length} 篇` : group.name }}</component>
-          <ul class="mt-1 -mx-4">
-            <li v-for="{ note, visit } in group.items" :key="note.slug">
-              <AppLink :to="`/notes/${note.slug}`" class="block rounded-xl px-4 py-3 transition-colors hover:bg-hover" @click.exact="trail.resume(note.slug)">
-                <span class="flex items-center gap-2 text-[1.0625rem] font-medium">{{ note.title }}<PrivateMark v-if="note.isPrivate" /></span>
-                <span class="mt-0.5 flex gap-x-4 text-[.875rem] text-mute">
-                  <span class="min-w-0 truncate">{{ topicNames(data!, note.home).join(' / ') }}</span>
-                  <span class="shrink-0 tabular-nums">{{ progressOf(visit) }}</span>
-                  <span class="ml-auto shrink-0 tabular-nums">{{ dayOf(visit) }}</span>
-                </span>
-                <span v-if="barOf(visit)" class="mt-2 block h-[2.5px] max-w-44 overflow-hidden rounded-full bg-line" aria-hidden="true">
-                  <span class="block h-full rounded-full bg-ink/60" :style="{ width: `${barOf(visit)}%` }" />
-                </span>
+          <div v-else-if="mounted" class="mt-2.5 rounded-2xl border border-line bg-well/50 px-5 py-4">
+            <p class="text-mute">碰到一时没空看的，点文章标题下面或链接预览里的「稍后再看」，就会列在这里。</p>
+            <p v-if="!groups.length" class="mt-2.5">
+              <AppLink to="/notes" class="group inline-flex items-center gap-1 text-[.9375rem] font-medium transition-colors hover:text-mute">
+                <span>去看看最近更新</span>
+                <span class="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true">→</span>
               </AppLink>
-            </li>
-          </ul>
-        </component>
+            </p>
+          </div>
+        </section>
+        <template v-for="group in groups" :key="group.name">
+          <FoldSection v-if="group.folded" class="mt-7 -mx-3" :label="`${group.name} ${group.items.length} 篇`">
+            <ul class="mt-1 -mx-1">
+              <li v-for="{ note, visit } in group.items" :key="note.slug">
+                <AppLink :to="`/notes/${note.slug}`" class="block rounded-xl px-4 py-3 transition-[background-color,transform] duration-100 hover:bg-hover active:scale-[.995]" @click.exact="trail.resume(note.slug)">
+                  <span class="flex items-center gap-2 text-[1.0625rem] font-medium">{{ note.title }}<PrivateMark v-if="note.isPrivate" /></span>
+                  <span class="mt-0.5 flex gap-x-4 text-[.875rem] text-mute">
+                    <span class="min-w-0 truncate">{{ topicNames(data!, note.home).join(' / ') }}</span>
+                    <span class="shrink-0 tabular-nums">{{ progressOf(visit) }}</span>
+                    <span class="ml-auto shrink-0 tabular-nums">{{ dayOf(visit) }}</span>
+                  </span>
+                  <span v-if="barOf(visit)" class="mt-2 block h-[3px] max-w-44 overflow-hidden rounded-full bg-line" aria-hidden="true">
+                    <span class="block h-full rounded-full" :style="{ width: `${barOf(visit)}%`, background: domainColors[note.home.domain] }" />
+                  </span>
+                </AppLink>
+              </li>
+            </ul>
+          </FoldSection>
+          <section v-else class="mt-7">
+            <h2 class="text-[.8125rem] text-mute">{{ group.name }}</h2>
+            <ul class="mt-1 -mx-4">
+              <li v-for="{ note, visit } in group.items" :key="note.slug">
+                <AppLink :to="`/notes/${note.slug}`" class="block rounded-xl px-4 py-3 transition-[background-color,transform] duration-100 hover:bg-hover active:scale-[.995]" @click.exact="trail.resume(note.slug)">
+                  <span class="flex items-center gap-2 text-[1.0625rem] font-medium">{{ note.title }}<PrivateMark v-if="note.isPrivate" /></span>
+                  <span class="mt-0.5 flex gap-x-4 text-[.875rem] text-mute">
+                    <span class="min-w-0 truncate">{{ topicNames(data!, note.home).join(' / ') }}</span>
+                    <span class="shrink-0 tabular-nums">{{ progressOf(visit) }}</span>
+                    <span class="ml-auto shrink-0 tabular-nums">{{ dayOf(visit) }}</span>
+                  </span>
+                  <span v-if="barOf(visit)" class="mt-2 block h-[3px] max-w-44 overflow-hidden rounded-full bg-line" aria-hidden="true">
+                    <span class="block h-full rounded-full" :style="{ width: `${barOf(visit)}%`, background: domainColors[note.home.domain] }" />
+                  </span>
+                </AppLink>
+              </li>
+            </ul>
+          </section>
+        </template>
       </div>
     </div>
   </div>

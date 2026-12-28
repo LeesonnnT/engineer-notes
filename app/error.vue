@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { clearError } from '#imports'
 import LockButton from '~/features/lock/LockButton.vue'
 import { useServices } from '~/services'
+import ThemeToggle from '~/ui/ThemeToggle.vue'
 
 const props = defineProps<{ error: { statusCode?: number } }>()
 const missing = computed(() => props.error.statusCode === 404)
@@ -19,9 +20,12 @@ const reload = () => location.reload()
 
 <template>
   <main class="relative mx-auto flex min-h-dvh max-w-[45rem] flex-col justify-center px-14 pb-24 max-wide:px-6">
-    <LockButton v-if="lock" :lock="lock" class="absolute top-3 right-3" @opened="reload" />
+    <div class="absolute top-3 right-3 flex items-center gap-1">
+      <LockButton v-if="lock" :lock="lock" @opened="reload" />
+      <ThemeToggle />
+    </div>
     <h1 class="text-[2.5rem] font-semibold tracking-[-.01em]">{{ missing ? '这里没有笔记' : '页面没有打开' }}</h1>
     <p class="mt-3 text-[1.0625rem] text-mute">{{ message }}</p>
-    <p class="mt-8"><button type="button" class="h-11 rounded-full bg-ink px-6 text-on-ink" @click="clearError({ redirect: '/' })">回到首页</button></p>
+    <p class="mt-8"><button type="button" class="h-11 rounded-full bg-ink px-6 text-on-ink transition-[opacity,transform] duration-100 hover:opacity-90 active:scale-[.98]" @click="clearError({ redirect: '/' })">回到首页</button></p>
   </main>
 </template>

@@ -20,7 +20,10 @@ async function follow() {
   }
   mark.value = { top: link.offsetTop, height: link.offsetHeight }
   const [view, at] = [box.getBoundingClientRect(), link.getBoundingClientRect()]
-  if (at.top < view.top + 24 || at.bottom > view.bottom - 24) box.scrollTop += at.top - view.top - view.height / 3
+  if ((box.scrollTop > 0 && at.top < view.top + 36) || at.bottom > view.bottom - 44) {
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+    box.scrollTo({ top: Math.max(0, box.scrollTop + at.top - view.top - view.height / 3), behavior: still ? 'auto' : 'smooth' })
+  }
 }
 onMounted(follow)
 watch(() => props.current, follow)

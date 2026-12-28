@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
+import AppIcon from '../../../ui/AppIcon.vue'
 import MermaidDiagram from './MermaidDiagram.vue'
 
 defineOptions({ inheritAttrs: false })
@@ -58,23 +59,21 @@ onBeforeUnmount(() => clearTimeout(timer))
   <div v-else class="code" :class="{ titled: label }">
     <div v-if="label" class="head">
       <span class="lang">{{ label }}</span>
-      <button type="button" class="copy-bar" :class="{ done: state === 'done' }" aria-live="polite" @click="copy">
-        <svg v-if="state === 'done'" class="size-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" /></svg>
-        <svg v-else class="size-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M3.5 10.5h-.5a1.5 1.5 0 0 1-1.5-1.5V3A1.5 1.5 0 0 1 3 1.5h6A1.5 1.5 0 0 1 10.5 3v.5" /></svg>
+      <button type="button" class="copy-bar" :class="{ done: state === 'done' }" :aria-label="state === 'idle' ? '复制代码' : words[state]" aria-live="polite" @click="copy">
+        <AppIcon :name="state === 'done' ? 'check' : 'copy'" class="size-4" />
         <span>{{ words[state] }}</span>
       </button>
     </div>
     <pre v-bind="$attrs" tabindex="0"><slot /></pre>
-    <button v-if="!label" type="button" class="copy-float" :class="{ done: state === 'done' }" aria-live="polite" @click="copy">
-      <svg v-if="state === 'done'" class="size-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" /></svg>
-      <svg v-else class="size-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M3.5 10.5h-.5a1.5 1.5 0 0 1-1.5-1.5V3A1.5 1.5 0 0 1 3 1.5h6A1.5 1.5 0 0 1 10.5 3v.5" /></svg>
+    <button v-if="!label" type="button" class="copy-float" :class="{ done: state === 'done' }" :aria-label="state === 'idle' ? '复制代码' : words[state]" aria-live="polite" @click="copy">
+      <AppIcon :name="state === 'done' ? 'check' : 'copy'" class="size-4" />
       <span>{{ words[state] }}</span>
     </button>
   </div>
 </template>
 
 <style scoped>
-.code { position: relative; margin-top: 1.25rem; border-radius: 1rem; background: var(--well); overflow: hidden; }
+.code { position: relative; margin-top: 1.25rem; border: 1px solid color-mix(in srgb, var(--line) 80%, transparent); border-radius: 1rem; background: var(--well); overflow: hidden; }
 .head {
   display: flex;
   align-items: center;
@@ -93,6 +92,7 @@ pre {
   scrollbar-width: thin;
   scrollbar-color: var(--track) transparent;
 }
+pre :deep(code) { display: block; }
 .titled pre { padding-top: .9375rem; }
 
 .copy-bar, .copy-float {
@@ -105,17 +105,27 @@ pre {
   border-radius: .5rem;
   color: var(--mute);
   font-size: .8125rem;
-  transition: opacity .2s, color .2s, background-color .2s;
+  transition: opacity .16s, color .16s, background-color .16s, border-color .16s, transform .1s;
 }
 .copy-bar:hover { background: var(--hover); color: var(--ink); }
+.copy-bar:active, .copy-float:active { transform: scale(.95); }
 .copy-bar.done, .copy-float.done { color: var(--accent, var(--ink)); }
 
 .copy-float {
   position: absolute;
   top: .5rem;
   right: .5rem;
-  background: var(--panel);
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  color: var(--ink);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 .125rem .5rem rgb(10 14 31 / .08);
   opacity: 0;
+}
+:global(.dark) .copy-float {
+  border-color: color-mix(in srgb, var(--track) 65%, var(--line));
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  box-shadow: 0 .25rem .75rem rgb(0 0 0 / .35);
 }
 .code:hover .copy-float, .copy-float:focus-visible, .copy-float.done { opacity: 1; }
 /* 触屏没有悬停，无标题栏时按钮一直显示，代码让出右上角 */
@@ -123,5 +133,5 @@ pre {
   .copy-float { opacity: 1; }
   .code:not(.titled) pre { padding-top: 3rem; }
 }
-.copy-float:hover { color: var(--ink); }
+.copy-float:hover { background: var(--hover); border-color: var(--track); color: var(--ink); }
 </style>

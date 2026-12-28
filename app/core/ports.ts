@@ -162,3 +162,16 @@ export interface SearchPort {
   /** 返回匹配的笔记网址名，最相关的在前。 */
   search(query: string): Promise<string[]>
 }
+
+/** 阅读页桌面端布局形态：full 完整三栏，rail 图标窄轨（60px），focus 专注单栏（左中两栏都收起）。 */
+export type LayoutMode = 'full' | 'rail' | 'focus'
+
+export interface ReaderPrefs {
+  mode: LayoutMode
+}
+
+/** 记住用户的阅读界面偏好，存在本机浏览器里，不参与多端同步。 */
+export interface PrefsPort {
+  read(): ReaderPrefs
+  save(patch: Partial<ReaderPrefs>): void
+}

@@ -16,7 +16,8 @@ const total = computed(() => new Set(props.domain.topics.flatMap(t => t.notes)).
 
 <template>
   <section>
-    <div class="flex items-baseline gap-2.5">
+    <div class="flex items-center gap-2.5">
+      <i class="size-2.5 shrink-0 rounded-full transition-colors duration-200" :style="{ background: domain.color ?? 'var(--ink)' }" aria-hidden="true" />
       <h2 class="text-[1.375rem] font-semibold">{{ domain.name }}</h2>
       <span v-if="total" class="text-[.8125rem] text-mute tabular-nums">{{ total }} 篇</span>
     </div>

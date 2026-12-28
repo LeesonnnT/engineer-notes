@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import AppIcon from './AppIcon.vue'
+
+defineProps<{ compact?: boolean, tipSide?: 'top' | 'bottom' | 'left' | 'right' }>()
 
 /** 图标由 html 上的 dark 类控制，服务端不知道用户选了什么也不会显示错。 */
 const isDark = ref<boolean | null>(null)
@@ -29,11 +32,13 @@ onBeforeUnmount(() => observer?.disconnect())
   <button
     type="button"
     :aria-label="isDark === null ? '切换深浅色' : isDark ? '切换到浅色模式' : '切换到深色模式'"
-    :title="isDark === null ? '切换深浅色' : isDark ? '切换到浅色模式' : '切换到深色模式'"
-    class="group grid size-11 shrink-0 place-items-center rounded-full transition-[background-color,transform] duration-100 hover:bg-hover active:scale-95"
+    :data-tip="isDark === null ? '切换深浅色' : isDark ? '浅色模式' : '深色模式'"
+    :data-tip-side="tipSide ?? 'bottom'"
+    class="group grid shrink-0 place-items-center transition-[background-color,color,transform] duration-100 hover:bg-hover hover:text-ink active:scale-95"
+    :class="compact ? 'size-9 rounded-[.625rem]' : 'size-11 rounded-full'"
     @click="toggle"
   >
-    <svg class="size-[1.125rem] transition-transform duration-300 ease-[var(--ease-spring)] group-hover:-rotate-12 dark:hidden" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 10.8A6.8 6.8 0 0 1 7.2 2.5a6.8 6.8 0 1 0 8.3 8.3Z" /></svg>
-    <svg class="hidden size-[1.125rem] transition-transform duration-300 ease-[var(--ease-spring)] group-hover:rotate-45 dark:block" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="3.2" /><path d="M9 1.5v1.6M9 14.9v1.6M1.5 9h1.6M14.9 9h1.6M3.7 3.7l1.1 1.1M13.2 13.2l1.1 1.1M3.7 14.3l1.1-1.1M13.2 4.8l1.1-1.1" /></svg>
+    <AppIcon name="moon" class="size-[1.1875rem] transition-transform duration-300 ease-[var(--ease-spring)] group-hover:-rotate-12 dark:hidden" />
+    <AppIcon name="sun" class="hidden size-[1.1875rem] transition-transform duration-300 ease-[var(--ease-spring)] group-hover:rotate-45 dark:block" />
   </button>
 </template>

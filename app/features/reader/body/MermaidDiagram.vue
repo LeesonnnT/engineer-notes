@@ -91,7 +91,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.diagram { position: relative; margin-top: 1.25rem; padding: 1.25rem; overflow-x: auto; border-radius: 1rem; background: var(--well); scrollbar-width: thin; scrollbar-color: var(--track) transparent; }
+.diagram { position: relative; margin-top: 1.25rem; padding: 1.25rem; overflow-x: auto; border: 1px solid color-mix(in srgb, var(--line) 80%, transparent); border-radius: 1rem; background: var(--well); scrollbar-width: thin; scrollbar-color: var(--track) transparent; }
 .skeleton { display: grid; place-items: center; min-height: 11rem; font-size: .9375rem; animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .65; } }
 .canvas { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
@@ -115,13 +115,22 @@ onBeforeUnmount(() => {
 .tool {
   height: 1.875rem;
   padding-inline: .625rem;
+  border: 1px solid var(--line);
   border-radius: .5rem;
-  background: var(--panel);
-  color: var(--mute);
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  backdrop-filter: blur(6px);
+  color: var(--ink);
   font-size: .8125rem;
-  transition: color .2s, background-color .2s;
+  box-shadow: 0 .125rem .5rem rgb(10 14 31 / .08);
+  transition: color .16s, background-color .16s, border-color .16s, transform .1s;
 }
-.tool:hover { color: var(--ink); }
+:global(.dark) .tool {
+  border-color: color-mix(in srgb, var(--track) 65%, var(--line));
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  box-shadow: 0 .25rem .75rem rgb(0 0 0 / .35);
+}
+.tool:hover { background: var(--hover); border-color: var(--track); color: var(--ink); }
+.tool:active { transform: scale(.95); }
 .tool.done { color: var(--accent, var(--ink)); }
 pre { margin-top: .75rem; font: .9375rem/1.7 var(--font-mono); }
 </style>

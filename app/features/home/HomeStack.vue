@@ -17,6 +17,7 @@ const rodTop = computed(() => geometry.value.labelTop(layers.value.length - 1) -
 const u = (n: number) => `calc(var(--u) * ${n.toFixed(2)})`
 const colorOf = (d: DomainNode) => d.color ?? 'var(--ink)'
 
+const stage = ref<HTMLElement>()
 const scene = ref<HTMLElement>()
 const hovered = ref<string | null>(null)
 const order = computed(() => [...layers.value.slice().reverse().flat(), ...pillars.value, ...spaces.value].map(d => d.id))
@@ -78,12 +79,13 @@ function step(id: string, delta: -1 | 1) {
   if (at < 0) return
   const next = list[(at + delta + list.length) % list.length]!
   emit('select', next)
+  stage.value?.querySelector<HTMLButtonElement>(`.label[data-domain="${next}"]`)?.focus({ preventScroll: true })
 }
 </script>
 
 <template>
   <div class="fit">
-  <div class="stage" @pointermove="onMove" @pointerleave="onLeave">
+  <div ref="stage" class="stage" @pointermove="onMove" @pointerleave="onLeave">
     <!-- 板子只是给鼠标用的大按钮，键盘和读屏走右侧的文字标签 -->
     <div ref="scene" class="scene" aria-hidden="true">
       <div class="shadow" />
@@ -122,13 +124,14 @@ function step(id: string, delta: -1 | 1) {
       @click="emit('select', pillar.id)"
     />
 
-    <div v-for="(layer, i) in layers" :key="i" class="tag" :style="{ transform: `translateY(${u(geometry.labelTop(i))})` }">
+    <div v-for="(layer, i) in layers" :key="i" class="tag" :class="{ on: layer.some(d => d.id === selected), hot: layer.some(d => d.id === hovered) }" :style="{ transform: `translateY(${u(geometry.labelTop(i))})` }">
       <button
         v-for="domain in layer"
         :key="domain.id"
         type="button"
         class="label"
         :class="{ hot: domain.id === hovered }"
+        :data-domain="domain.id"
         :aria-pressed="domain.id === selected"
         @pointerenter="hovered = domain.id"
         @pointerleave="hovered === domain.id && (hovered = null)"
@@ -139,13 +142,14 @@ function step(id: string, delta: -1 | 1) {
         <i :style="{ background: colorOf(domain) }" />{{ domain.name }}
       </button>
     </div>
-    <div v-if="pillars.length" class="tag" :style="{ transform: `translateY(${u(522)})` }">
+    <div v-if="pillars.length" class="tag" :class="{ on: pillars.some(p => p.id === selected), hot: pillars.some(p => p.id === hovered) }" :style="{ transform: `translateY(${u(522)})` }">
       <button
         v-for="pillar in pillars"
         :key="pillar.id"
         type="button"
         class="label"
         :class="{ hot: pillar.id === hovered }"
+        :data-domain="pillar.id"
         :aria-pressed="pillar.id === selected"
         @pointerenter="hovered = pillar.id"
         @pointerleave="hovered === pillar.id && (hovered = null)"
@@ -164,6 +168,7 @@ function step(id: string, delta: -1 | 1) {
         type="button"
         class="label"
         :class="{ hot: domain.id === hovered }"
+        :data-domain="domain.id"
         :aria-pressed="domain.id === selected"
         @pointerenter="hovered = domain.id"
         @pointerleave="hovered === domain.id && (hovered = null)"
@@ -282,8 +287,10 @@ function step(id: string, delta: -1 | 1) {
   width: calc(var(--u) * 22);
   height: 1px;
   margin-right: .625rem;
-  background: var(--ink);
+  background: var(--track);
+  transition: background-color .14s ease-out;
 }
+.tag.hot::before, .tag.on::before { background: var(--ink); }
 
 .label {
   display: inline-flex;

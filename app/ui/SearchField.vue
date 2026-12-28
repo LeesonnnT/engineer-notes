@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import AppIcon from './AppIcon.vue'
 
 defineProps<{ placeholder: string, shortcut?: string }>()
 const emit = defineEmits<{ submit: [], focus: [], move: [delta: -1 | 1] }>()
@@ -54,10 +55,8 @@ defineExpose({
 </script>
 
 <template>
-  <label class="flex h-11 items-center gap-2.5 px-4 transition-colors focus-within:outline-2 focus-within:outline-[var(--focus)]">
-    <svg class="size-4 shrink-0 text-mute transition-colors" :class="{ 'text-ink': focused || query }" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
-      <circle cx="7" cy="7" r="5" /><path d="M11 11l3.5 3.5" />
-    </svg>
+  <label class="flex h-11 items-center gap-2.5 border border-line/85 px-4 transition-[border-color,background-color] duration-150 hover:border-track focus-within:border-transparent focus-within:outline-2 focus-within:outline-[var(--focus)]">
+    <AppIcon name="search" class="size-[1.0625rem] shrink-0 text-mute transition-colors" :class="{ 'text-ink': focused || query }" />
     <input
       ref="input"
       v-model="query"
@@ -74,8 +73,8 @@ defineExpose({
     >
     <!-- 一直占着位置，清空按钮和快捷键提示切换时输入框不会变窄 -->
     <span class="-mr-1.5 grid size-6 shrink-0 place-items-center">
-      <button v-if="query" type="button" aria-label="清空搜索" class="grid size-6 place-items-center rounded-full text-mute transition-colors hover:bg-hover hover:text-ink" @click="clear">
-        <svg class="size-3" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" /></svg>
+      <button v-if="query" type="button" aria-label="清空搜索" class="grid size-6 place-items-center rounded-full text-mute transition-[background-color,color,transform] duration-100 hover:bg-hover hover:text-ink active:scale-90" @click="clear">
+        <AppIcon name="close" class="size-3.5" />
       </button>
       <kbd v-else-if="shortcut && !focused" aria-hidden="true" class="grid h-5 min-w-5 place-items-center rounded-md border border-line px-1 font-mono text-[.75rem] leading-none text-mute max-wide:hidden">{{ shortcut }}</kbd>
     </span>

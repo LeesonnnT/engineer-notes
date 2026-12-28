@@ -20,6 +20,7 @@ function pick(id: string) {
   panel.value?.hide()
   emit('go', id)
 }
+defineExpose({ hide: () => panel.value?.hide() })
 </script>
 
 <template>
