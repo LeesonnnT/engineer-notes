@@ -43,6 +43,9 @@ export const ICONS = {
   'caret-right': [['path', { d: 'm9 18l6-6l-6-6' }]],
   'caret-left': [['path', { d: 'm15 18l-6-6l6-6' }]],
   'caret-down': [['path', { d: 'm6 9l6 6l6-6' }]],
+  'sort': [['path', { d: 'm21 16l-4 4l-4-4m4 4V4M3 8l4-4l4 4M7 4v16' }]],
+  'group': [['path', { d: 'M3 6h18M7 12h14M7 18h14M3 12h.01M3 18h.01' }]],
+  'reset': [['path', { d: 'M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5' }]],
 } as const satisfies Record<string, readonly IconNode[]>
 
 export type IconName = keyof typeof ICONS
